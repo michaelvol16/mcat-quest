@@ -30,7 +30,7 @@ const nStages = s => SEC[s].stages.length;
 
 /* ---------------- Save data ---------------- */
 const KEY = "mcatquest.v1";
-const DEF = {name:"Michael",xp:0,coins:0,color:"teal",hat:"band",skin:0,owned:{colors:["teal"],hats:["none","band"]},stages:{},stats:{},seen:{},missed:[],best:{rapid:0,parkour:0},badges:[],sound:true,streak:{last:"",days:0},maxCombo:0,reviewCleared:0};
+const DEF = {name:"Michael",xp:0,coins:0,color:"teal",hat:"band",skin:0,owned:{colors:["teal"],hats:["none","band"]},stages:{},stats:{},seen:{},missed:[],best:{rapid:0,parkour:0},badges:[],sound:true,music:true,streak:{last:"",days:0},maxCombo:0,reviewCleared:0};
 let S = load();
 function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return Object.assign(JSON.parse(JSON.stringify(DEF)), d); } catch(e){} return JSON.parse(JSON.stringify(DEF)); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -67,9 +67,9 @@ function sfx(t){
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === "suspended") AC.resume();
-    const seq = {ok:[[660,.07],[990,.11]],bad:[[220,.12],[150,.18]],win:[[523,.1],[659,.1],[784,.1],[1046,.25]],tap:[[520,.03]],lvl:[[392,.08],[523,.08],[659,.08],[784,.08],[1046,.3]],jump:[[480,.05]],coin:[[988,.05],[1319,.09]],lose:[[392,.15],[330,.15],[262,.3]]}[t] || [];
+    const seq = {ok:[[660,.07],[990,.11]],bad:[[220,.12],[150,.18]],win:[[523,.1],[659,.1],[784,.1],[1046,.25]],tap:[[520,.03]],lvl:[[392,.08],[523,.08],[659,.08],[784,.08],[1046,.3]],jump:[[480,.05]],coin:[[988,.05],[1319,.09]],crit:[[660,.05],[880,.05],[1320,.12]],ko:[[300,.08],[200,.08],[120,.2]],rage:[[110,.2],[104,.2],[98,.4]],lose:[[392,.15],[330,.15],[262,.3]]}[t] || [];
     let tt = AC.currentTime;
-    seq.forEach(([f,d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = t === "bad" || t === "lose" ? "sawtooth" : "square"; o.frequency.value = f; g.gain.setValueAtTime(.05, tt); g.gain.exponentialRampToValueAtTime(.001, tt + d); o.connect(g); g.connect(AC.destination); o.start(tt); o.stop(tt + d + .02); tt += d * .9; });
+    seq.forEach(([f,d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = t === "bad" || t === "lose" || t === "rage" ? "sawtooth" : t === "ko" ? "triangle" : "square"; o.frequency.value = f; g.gain.setValueAtTime(.05, tt); g.gain.exponentialRampToValueAtTime(.001, tt + d); o.connect(g); g.connect(AC.destination); o.start(tt); o.stop(tt + d + .02); tt += d * .9; });
   } catch(e){}
 }
 
@@ -87,10 +87,10 @@ function touchStreak(){
   S.streak.days = S.streak.last === ys ? S.streak.days + 1 : 1; S.streak.last = t;
   if (S.streak.days >= 3) award("streak3");
 }
-function award(id){ if (S.badges.includes(id)) return; S.badges.push(id); const b = BADGES.find(x => x.id === id); toast("Badge unlocked: " + b.n); sfx("win"); save(); }
+function award(id){ if (S.badges.includes(id)) return; S.badges.push(id); const b = BADGES.find(x => x.id === id); toast("Badge unlocked: " + b.n); sfx("win"); confetti(60); save(); }
 function addXP(n){
   const before = lvlOf(S.xp); S.xp += n; const after = lvlOf(S.xp);
-  if (after > before) { toast("Level up! Level " + after + ": " + titleOf(after)); sfx("lvl"); }
+  if (after > before) { toast("Level up! Level " + after + ": " + titleOf(after)); sfx("lvl"); confetti(160); }
   if (after >= 5) award("lvl5");
 }
 function record(q, ok, mode){
@@ -160,7 +160,8 @@ const ICON = {
 /* ---------------- Router ---------------- */
 let screen = "home", R = null, timers = [];
 function clearTimers(){ timers.forEach(t => (clearInterval(t), cancelAnimationFrame(t))); timers = []; PK.stop(); }
-function go(name, ...args){ clearTimers(); closeSheet(); screen = name; R = null; window.scrollTo(0, 0); (SCREENS[name] || SCREENS.home)(...args); }
+function go(name, ...args){ clearTimers(); closeSheet(); screen = name; R = null; window.scrollTo(0, 0); (SCREENS[name] || SCREENS.home)(...args); enter(); MUSIC.play(name === "world" ? args[0] : "home"); }
+function enter(){ app.classList.remove("enter"); void app.offsetWidth; app.classList.add("enter"); }
 const top = (title, back = "home", right = "") => `<div class="top"><button class="iconbtn" data-go="${back}" aria-label="Back">‹</button><div class="title sp">${title}</div>${right}</div>`;
 
 /* ---------------- Sheets ---------------- */
@@ -195,7 +196,8 @@ SCREENS.home = () => {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   app.innerHTML = `
   <div class="hero">
-    <div class="ava">${heroSVG()}</div>
+    <button class="iconbtn musicbtn" data-act="music" aria-label="Toggle music">${noteSVG(S.music)}</button>
+    <div class="ava"><div class="idle">${heroSVG()}</div></div>
     <div>
       <div class="lvl">Level ${L} · ${esc(titleOf(L))}</div>
       <h2>${esc(S.name)}</h2>
@@ -240,18 +242,20 @@ function startStage(s, st){
   clearTimers(); closeSheet(); screen = "battle";
   const qs = QB.filter(q => q.s === s && q.st === st);
   R = {kind:"camp", s, st, list:(s === "cars" ? qs : shuffle(qs.slice())).map(prep), i:0, hearts:3, combo:0, correct:0, xp:0, coins:0, done:false, boss: st === nStages(s)};
-  renderBattle();
+  renderBattle(); enter();
+  MUSIC.play(R.boss ? "boss" : s);
   if (s === "cars") openPassage(R.list[0].q.p, true);
 }
 function renderBattle(){
   const W = SEC[R.s], cur = R.list[R.i], n = R.list.length, hp = n - R.correct;
   app.innerHTML = top(esc(W.stages[R.st - 1]), "world:" + R.s, `<span class="pill">${R.i + 1}/${n}</span>`) + `
-  <div class="arena ${R.boss ? "boss" : ""}" id="arena" style="background:${W.grad}">
+  <div class="arena ${R.boss ? "boss" : ""} ${R.rage ? "rage" : ""}" id="arena" style="background:${W.grad}">
+    ${ambHTML(R.s)}
     <div class="floor"></div>
     <div class="hearts" id="hearts">${[0,1,2].map(i => heartSVG(i < R.hearts)).join("")}</div>
-    <div class="hpbox"><div class="ename">${esc(W.foes[R.st - 1])}</div><div class="hp"><i id="hpbar" style="width:${100 * hp / n}%"></i></div></div>
-    <div class="hero-s" id="heroS">${heroSVG()}</div>
-    <div class="enemy-s" id="enemyS">${enemySVG(R.s, R.st - 1, R.boss)}</div>
+    <div class="hpbox"><div class="ename">${esc(W.foes[R.st - 1])}${R.rage ? " · ENRAGED" : ""}</div><div class="hp"><i id="hpbar" style="width:${100 * hp / n}%"></i></div></div>
+    <div class="hero-s" id="heroS"><div class="idle">${heroSVG()}</div></div>
+    <div class="enemy-s ${R.rage ? "rage" : ""}" id="enemyS" data-s="${R.s}"><div class="idle">${enemySVG(R.s, R.st - 1, R.boss)}</div></div>
     <div class="combo" id="combo"></div>
   </div>
   ${cur.q.p ? `<button class="btn ghost passbtn" data-act="passage">Read the passage</button>` : ""}
@@ -271,30 +275,35 @@ function answerCamp(d){
   if (ok) {
     R.correct++; R.combo++; S.maxCombo = Math.max(S.maxCombo, R.combo);
     if (R.combo >= 5) award("combo5"); if (R.combo >= 10) award("combo10");
-    const gain = 10 + Math.min(R.combo, 10) * 2; R.xp += gain; R.coins += 2;
-    sfx("ok"); anim("heroS", "lunge"); setTimeout(() => anim("enemyS", "hit"), 180);
+    const crit = R.combo >= 3;
+    const gain = Math.round((10 + Math.min(R.combo, 10) * 2) * (R.rage ? 1.5 : 1)); R.xp += gain; R.coins += 2;
+    sfx(crit ? "crit" : "ok"); anim("heroS", "lunge");
+    setTimeout(() => { anim("enemyS", "hit"); hitFX(crit, 80 + R.combo * 20 + (R.rage ? 50 : 0)); }, 180);
+    if (R.boss && !R.rage && R.correct >= Math.ceil(R.list.length / 2) && R.correct < R.list.length) R.rageNext = true;
     const hb = document.getElementById("hpbar"); if (hb) hb.style.width = 100 * (R.list.length - R.correct) / R.list.length + "%";
     const c = document.getElementById("combo"); if (c) { c.textContent = R.combo > 1 ? `Combo x${R.combo}! +${gain} XP` : `+${gain} XP`; anim("combo", "show"); }
   } else {
     R.hearts--; R.combo = 0; sfx("bad");
-    anim("enemyS", "lungeL"); setTimeout(() => { anim("heroS", "hurt"); anim("arena", "shake"); }, 180);
+    anim("enemyS", "lungeL"); setTimeout(() => { anim("heroS", "hurt"); anim("arena", "shake"); missFX(); }, 180);
     const h = document.getElementById("hearts"); if (h) h.innerHTML = [0,1,2].map(i => heartSVG(i < R.hearts)).join("");
   }
   save();
   const last = R.i + 1 >= R.list.length, dead = R.hearts <= 0;
   const ex = document.getElementById("explain");
   ex.innerHTML = `<div class="explain">${explainHTML(cur.q, cur.order, d, ok)}<button class="btn" data-act="nextCamp" style="width:100%">${dead ? "See result" : last ? "Finish the battle" : "Next question ›"}</button></div>`;
-  setTimeout(() => ex.scrollIntoView({behavior:"smooth", block:"start"}), 350);
+  setTimeout(() => ex.scrollIntoView({behavior:"smooth", block:"start"}), 750);
 }
 function nextCamp(){
   if (R.hearts <= 0) return endStage(false);
   if (R.i + 1 >= R.list.length) return endStage(true);
   R.i++; R.done = false;
   const pPrev = R.list[R.i - 1].q.p, pNow = R.list[R.i].q.p;
-  renderBattle(); window.scrollTo(0, 0);
+  renderBattle(); enter(); window.scrollTo(0, 0);
+  if (R.rageNext) { R.rageNext = false; setTimeout(enrage, 450); }
   if (pNow && pNow !== pPrev) openPassage(pNow, true);
 }
 function endStage(win){
+  if (R.ending) return; R.ending = true;
   const misses = R.list.length - R.correct, n = nStages(R.s);
   let stars = 0;
   if (win) {
@@ -307,9 +316,12 @@ function endStage(win){
     if (ORDER.every(worldDone)) award("all");
   }
   addXP(R.xp); S.coins += R.coins; save();
-  sfx(win ? "win" : "lose");
+  window.scrollTo({top:0, behavior:"smooth"});
+  if (win) { anim("enemyS", "ko"); anim("heroS", "dance"); sfx("ko"); setTimeout(() => { sfx("win"); confetti(R.boss ? 220 : 120); }, 450); }
+  else { anim("heroS", "ko"); sfx("lose"); }
+  MUSIC.play(win ? "victory" : "home");
   const foe = SEC[R.s].foes[R.st - 1], hasNext = win && R.st < n;
-  openSheet(`<div class="center">
+  setTimeout(() => openSheet(`<div class="center">
     <div class="endart" style="${win ? "filter:grayscale(1) opacity(.5);transform:rotate(-12deg)" : ""}">${win ? enemySVG(R.s, R.st - 1, R.boss) : heroSVG()}</div>
     <h2 style="font-size:32px;color:${win ? "var(--gold)" : "var(--bad)"}">${win ? (R.boss ? "Boss defeated!" : "Victory!") : "Knocked out!"}</h2>
     <p class="muted" style="margin:6px 0 0">${win ? esc(foe) + " goes down." : "You ran out of hearts against " + esc(foe) + ". Every miss is saved to Weak Spots."}</p>
@@ -320,7 +332,41 @@ function endStage(win){
       ${win && R.st === n ? `<button class="btn gold" data-go="home">World cleared! Back to base</button>` : ""}
       <button class="btn ${hasNext ? "ghost" : ""}" data-stage="${R.s}|${R.st}">${win ? "Replay for more stars" : "Try again"}</button>
       <button class="btn ghost" data-go="world:${R.s}">World map</button>
-    </div></div>`, () => go("world", R.s));
+    </div></div>`, () => go("world", R.s)), 1100);
+}
+
+/* ---------- Battle effects ---------- */
+const AMB = {chem:{n:9,html:i => `<span class="amb" style="left:${5 + Math.random() * 90}%;width:${6 + i % 4 * 4}px;height:${6 + i % 4 * 4}px;border-radius:50%;border:2px solid #fff9;--sway:${-20 + Math.random() * 40}px;animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s"></span>`},
+  bio:{n:9,html:i => `<span class="amb" style="left:${5 + Math.random() * 90}%;width:${8 + i % 3 * 3}px;height:${5 + i % 3 * 2}px;border-radius:60% 0;background:#145a34aa;--sway:${-40 + Math.random() * 80}px;animation-duration:${4 + Math.random() * 3}s;animation-delay:${-Math.random() * 6}s"></span>`},
+  psy:{n:10,html:i => `<span class="amb" style="left:${5 + Math.random() * 90}%;font-size:${10 + i % 3 * 5}px;color:#fff;--sway:${-30 + Math.random() * 60}px;animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s">✦</span>`},
+  cars:{n:9,html:i => `<span class="amb" style="left:${5 + Math.random() * 90}%;font:900 ${11 + i % 3 * 4}px Georgia,serif;color:#1b3550aa;--sway:${-30 + Math.random() * 60}px;animation-duration:${4 + Math.random() * 3}s;animation-delay:${-Math.random() * 6}s">${"AaRgQeIs"[i % 8]}</span>`}};
+function ambHTML(s){ const a = AMB[s]; return a ? Array.from({length:a.n}, (_, i) => a.html(i)).join("") : ""; }
+function hitFX(crit, dmg){
+  const ar = document.getElementById("arena"), en = document.getElementById("enemyS"); if (!ar || !en) return;
+  const ab = ar.getBoundingClientRect(), eb = en.getBoundingClientRect(), x = eb.left - ab.left + eb.width / 2, y = eb.top - ab.top + eb.height * .4;
+  const f = document.createElement("div"); f.className = "flash"; ar.appendChild(f); setTimeout(() => f.remove(), 300);
+  const d = document.createElement("div"); d.className = "dmg" + (crit ? " crit" : ""); d.textContent = (crit ? "CRIT! " : "-") + dmg; d.style.left = x + "px"; d.style.top = (y - 20) + "px"; ar.appendChild(d); setTimeout(() => d.remove(), 950);
+  const cols = ["#fff", "#ffc845", "#ff6b4a", SEC[R.s].c];
+  for (let i = 0; i < (crit ? 22 : 12); i++) { const p = document.createElement("span"), a = Math.random() * Math.PI * 2, r = 40 + Math.random() * (crit ? 80 : 50); p.className = "spark"; p.style.cssText = `left:${x}px;top:${y}px;background:${cols[i % 4]};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px`; ar.appendChild(p); setTimeout(() => p.remove(), 650); }
+  if (crit) anim("arena", "shake");
+}
+function missFX(){ const v = document.createElement("div"); v.className = "vignette"; document.body.appendChild(v); setTimeout(() => v.remove(), 550); }
+function enrage(){
+  if (!R || R.kind !== "camp" || R.rage) return; R.rage = true;
+  const ar = document.getElementById("arena"), en = document.getElementById("enemyS"); if (!ar) return;
+  ar.classList.add("rage"); en && en.classList.add("rage");
+  const nm = ar.querySelector(".ename"); if (nm) nm.textContent += " · ENRAGED";
+  const b = document.createElement("div"); b.className = "phase-banner"; b.textContent = "PHASE 2: ENRAGED! XP x1.5"; ar.appendChild(b); setTimeout(() => b.remove(), 1700);
+  sfx("rage"); MUSIC.play("rage");
+}
+function confetti(n = 120){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("canvas"); c.id = "confetti"; document.body.appendChild(c);
+  const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight; c.width = w * d; c.height = h * d; const x = c.getContext("2d"); x.scale(d, d);
+  const cols = ["#ff6b4a","#ffc845","#3ddc84","#4fb3ff","#b48cff","#fff"];
+  const ps = Array.from({length:n}, () => ({x:w / 2 + (Math.random() - .5) * 80, y:h * .35, vx:(Math.random() - .5) * 14, vy:-6 - Math.random() * 10, r:Math.random() * 6, vr:(Math.random() - .5) * .4, s:5 + Math.random() * 6, c:cols[Math.random() * 6 | 0]}));
+  let t = 0;
+  (function f(){ x.clearRect(0, 0, w, h); for (const p of ps) { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); } if (++t < 130) requestAnimationFrame(f); else c.remove(); })();
 }
 
 /* ---------- Rapid Fire ---------- */
@@ -342,7 +388,7 @@ function startRapid(){
   clearTimers(); screen = "rapid";
   const pool = shuffle(QB.filter(q => q.s !== "cars" && (rapidSec === "all" || q.s === rapidSec)).slice());
   R = {kind:"rapid", pool, pi:0, t:60, score:0, combo:0, best:0, right:0, total:0, misses:[], end:performance.now() + 60000, lock:false};
-  rapidQ();
+  rapidQ(); MUSIC.play("rapid");
   const tick = () => {
     if (!R || R.kind !== "rapid") return;
     const left = Math.max(0, (R.end - performance.now()) / 1000);
@@ -374,7 +420,7 @@ function rapidEnd(){
   const r = R; R = {kind:"rapidDone"}; clearTimers();
   const newBest = r.score > S.best.rapid; if (newBest) S.best.rapid = r.score;
   if (r.score >= 1500) award("rapid");
-  addXP(r.right * 5); const coins = Math.floor(r.score / 100); S.coins += coins; save(); sfx("win");
+  addXP(r.right * 5); const coins = Math.floor(r.score / 100); S.coins += coins; save(); sfx("win"); MUSIC.play("victory"); if (newBest) confetti(140);
   app.innerHTML = top("Time!", "rapidMenu") + `
   <div class="card center" style="padding:22px">
     <div class="scorebig" style="font-size:54px">${r.score}</div>
@@ -427,7 +473,7 @@ function nextReview(){
   }
   R.i++; R.done = false;
   const pPrev = R.list[R.i - 1].q.p, pNow = R.list[R.i].q.p;
-  renderReview(); window.scrollTo(0, 0);
+  renderReview(); enter(); window.scrollTo(0, 0);
   if (pNow && pNow !== pPrev) openPassage(pNow, true);
 }
 
@@ -452,7 +498,8 @@ SCREENS.profile = () => {
   <div class="card stack">
     <label class="small muted" for="nm">Hero name</label>
     <input class="field" id="nm" maxlength="20" value="${esc(S.name)}">
-    <button class="btn ghost" data-act="sound">Sound: ${S.sound ? "On" : "Off"}</button>
+    <button class="btn ghost" data-act="sound">Sound effects: ${S.sound ? "On" : "Off"}</button>
+    <button class="btn ghost" data-act="music">Music: ${S.music ? "On" : "Off"}</button>
     <button class="btn ghost" data-act="resetAsk" style="color:var(--bad)">Reset all progress</button>
   </div>
   <p class="small muted center" style="margin-top:16px">Progress is saved only on this device.</p>`;
@@ -486,7 +533,7 @@ function startParkour(){
   clearTimers(); screen = "parkour";
   const pool = shuffle(QB.filter(q => q.s !== "cars" && (pkSec === "all" || q.s === pkSec)).slice()).slice(0, 5);
   R = {kind:"pk", list:pool.map(prep), i:0, right:0, coins:0, done:false};
-  renderParkour();
+  renderParkour(); enter(); MUSIC.play("run");
 }
 function renderParkour(){
   const cur = R.list[R.i];
@@ -524,11 +571,11 @@ function nextPk(){
     PK.stop();
     const nb = R.right > S.best.parkour; if (nb) S.best.parkour = R.right;
     if (R.right === 5) award("parkour");
-    save(); sfx("win");
+    save(); sfx("win"); MUSIC.play("victory"); confetti(R.right >= 4 ? 140 : 50);
     app.innerHTML = top("Run complete", "parkourMenu") + `<div class="card center" style="padding:24px"><div class="scorebig" style="font-size:50px">${R.right}/5</div><p style="font-weight:900;color:${nb ? "var(--gold)" : "var(--mute)"}">${nb ? "New best landing streak!" : "Best: " + S.best.parkour + "/5"}</p><div class="reward"><span class="pill">+${R.right * 12} XP</span><span class="pill">${COIN}+${R.coins} collected</span></div><div class="stack"><button class="btn" data-act="pkGo">Run again</button><button class="btn ghost" data-go="home">Home</button></div></div>`;
     return;
   }
-  R.i++; R.done = false; renderParkour(); window.scrollTo(0, 0);
+  R.i++; R.done = false; renderParkour(); enter(); window.scrollTo(0, 0);
 }
 
 /* Parkour engine: a 960-wide world seen through a 560-wide camera */
@@ -655,10 +702,60 @@ const KM = {ArrowLeft:"L", a:"L", A:"L", ArrowRight:"R", d:"R", D:"R", ArrowUp:"
 addEventListener("keydown", e => { if (screen !== "parkour" || e.target.closest("input")) return; const k = KM[e.key]; if (k) { e.preventDefault(); PK.keys[k] = true; } });
 addEventListener("keyup", e => { const k = KM[e.key]; if (k) PK.keys[k] = false; });
 
+/* ---------------- Music: tiny chiptune sequencer (no audio files, works offline) ---------------- */
+const noteSVG = on => `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6.5" cy="18" r="3" fill="currentColor"/><circle cx="17.5" cy="16" r="3" fill="currentColor"/>${on ? "" : '<path d="M3 3 L21 21" stroke="#ff5a5f" stroke-width="2.6" stroke-linecap="round"/>'}</svg>`;
+const MUSIC = (() => {
+  const _ = -1;
+  const T = {
+    home:{bpm:112,root:60,sc:[0,2,4,5,7,9,11],bass:[0,_,0,_,0,_,0,_,3,_,3,_,4,_,4,_],lead:[4,_,6,7,_,6,4,_,2,_,4,_,1,_,_,_,4,_,6,7,_,9,7,_,6,_,4,_,7,_,_,_]},
+    chem:{bpm:128,root:57,sc:[0,2,3,5,7,8,10],bass:[0,0,_,0,0,_,0,_,5,5,_,5,6,_,6,_],lead:[7,_,7,9,_,7,6,_,4,_,_,4,6,_,4,_,7,_,7,9,_,11,9,_,7,_,6,_,4,_,_,_],drum:1},
+    cars:{bpm:92,root:62,sc:[0,2,3,5,7,9,10],bass:[0,_,_,_,4,_,_,_,3,_,_,_,4,_,_,_],lead:[_,4,_,5,6,_,4,_,_,3,_,4,5,_,_,_,_,4,_,5,6,_,8,_,7,_,6,_,4,_,_,_]},
+    bio:{bpm:118,root:55,sc:[0,2,4,7,9],bass:[0,_,0,_,3,_,3,_,2,_,2,_,4,_,3,_],lead:[5,_,6,_,7,_,6,5,_,_,3,_,4,_,_,_,5,_,6,_,8,_,7,_,6,_,5,_,3,_,_,_],drum:1},
+    psy:{bpm:100,root:52,sc:[0,1,4,5,7,8,10],bass:[0,_,_,0,_,_,1,_,0,_,_,0,_,_,6,_],lead:[7,_,8,_,7,_,5,_,4,_,_,5,4,_,1,_,7,_,8,_,10,_,8,_,7,_,_,_,5,_,_,_]},
+    boss:{bpm:140,root:57,sc:[0,2,3,5,7,8,11],bass:[0,0,0,_,0,0,0,_,5,5,5,_,4,4,6,_],lead:[7,_,7,_,8,_,7,_,6,_,4,_,6,_,7,_,9,_,9,_,10,_,9,_,8,_,7,_,6,_,4,_],drum:1},
+    rage:{bpm:164,root:56,sc:[0,1,3,5,7,8,11],bass:[0,0,0,0,1,1,0,0,0,0,0,0,6,6,5,5],lead:[7,8,7,_,7,8,10,_,8,7,6,_,4,_,6,_,7,8,7,_,10,11,10,_,8,_,7,_,6,_,_,_],drum:1},
+    victory:{bpm:132,root:60,sc:[0,2,4,5,7,9,11],bass:[0,_,_,_,3,_,_,_,4,_,_,_,0,_,_,_],lead:[0,2,4,7,_,4,7,_,9,_,7,_,11,_,_,_,7,_,9,_,11,_,14,_,_,_,_,_,_,_,_,_]},
+    rapid:{bpm:156,root:60,sc:[0,2,4,5,7,9,11],bass:[0,_,0,_,0,_,0,_,5,_,5,_,4,_,4,_],lead:[7,_,9,_,7,_,4,_,5,_,7,_,4,_,2,_,7,_,9,_,11,_,9,_,7,_,4,_,7,_,_,_],drum:1},
+    run:{bpm:124,root:62,sc:[0,2,4,7,9],bass:[0,_,0,_,2,_,2,_,3,_,3,_,1,_,1,_],lead:[5,_,7,_,6,5,_,_,3,_,5,_,4,_,_,_,5,_,7,_,8,_,7,_,6,_,5,_,3,_,_,_],drum:1}
+  };
+  let cur = null, want = null, step = 0, next = 0, iv = 0, master = null, noise = null;
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  const deg = (th, d) => th.root + th.sc[((d % th.sc.length) + th.sc.length) % th.sc.length] + 12 * Math.floor(d / th.sc.length);
+  function tone(f, t, d, type, vol){ const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .02); }
+  function hat(t){ if (!noise) { noise = AC.createBuffer(1, AC.sampleRate * .05, AC.sampleRate); const ch = noise.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; } const s = AC.createBufferSource(), g = AC.createGain(), f = AC.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 6000; s.buffer = noise; g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .04); s.connect(f); f.connect(g); g.connect(master); s.start(t); }
+  function kick(t){ const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + .12); g.gain.setValueAtTime(.9, t); g.gain.exponentialRampToValueAtTime(.001, t + .14); o.connect(g); g.connect(master); o.start(t); o.stop(t + .16); }
+  function tick(){
+    if (!cur || !AC) return; const th = T[cur], sd = 60 / th.bpm / 2;
+    while (next < AC.currentTime + .12) {
+      const b = th.bass[step % 16], l = th.lead[step % 32];
+      if (b !== _) tone(hz(deg(th, b) - 24), next, sd * .9, "triangle", .5);
+      if (l !== _) tone(hz(deg(th, l)), next, sd * 1.6, "square", .16);
+      if (th.drum) { if (step % 4 === 0) kick(next); if (step % 2 === 1) hat(next); }
+      next += sd; step++;
+      if (cur === "victory" && step >= 32) { stopLoop(); return; }
+    }
+  }
+  function stopLoop(){ clearInterval(iv); iv = 0; cur = null; }
+  function startLoop(name){
+    if (!AC || !S.music || !T[name]) return;
+    if (!master) { master = AC.createGain(); master.gain.value = .09; master.connect(AC.destination); }
+    if (cur === name) return;
+    cur = name; step = 0; next = AC.currentTime + .05; clearInterval(iv); iv = setInterval(tick, 25);
+  }
+  return {
+    play(name){ want = name; if (S.music) startLoop(name); },
+    unlock(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); if (S.music && want && !cur) startLoop(want); } catch(e){} },
+    sync(){ if (S.music) { this.unlock(); startLoop(want || "home"); } else stopLoop(); },
+    pause(){ stopLoop(); }
+  };
+})();
+document.addEventListener("visibilitychange", () => { if (document.hidden) { MUSIC.pause(); AC && AC.suspend && AC.suspend(); } else if (AC) { AC.resume(); MUSIC.sync(); } });
+
 /* ---------------- Events ---------------- */
 app.addEventListener("click", onClick); document.body.addEventListener("click", e => { if (e.target.closest(".sheet")) onClick(e); });
 function onClick(e){
   const b = e.target.closest("button"); if (!b) return;
+  MUSIC.unlock();
   const ds = b.dataset;
   if (ds.go) { sfx("tap"); const [n, arg] = ds.go.split(":"); return go(n, arg); }
   if (ds.world) { sfx("tap"); return go("world", ds.world); }
@@ -678,6 +775,7 @@ function onClick(e){
     case "pkGo": return startParkour();
     case "nextPk": return nextPk();
     case "sound": S.sound = !S.sound; save(); sfx("tap"); return go("profile");
+    case "music": S.music = !S.music; save(); MUSIC.sync(); if (b.closest(".hero")) { b.innerHTML = noteSVG(S.music); return; } return go("profile");
     case "resetAsk": return openSheet(`<h2 style="font-size:26px">Reset everything?</h2><p class="muted">This erases your level, coins, stars, badges and Weak Spots on this device. It can't be undone.</p><div class="stack"><button class="btn" data-act="resetYes" style="background:var(--bad)">Yes, reset</button><button class="btn ghost" data-act="closesheet">Keep my progress</button></div>`);
     case "resetYes": S = JSON.parse(JSON.stringify(DEF)); save(); toast("Progress reset"); return go("home");
   }
