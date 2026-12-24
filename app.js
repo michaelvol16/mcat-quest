@@ -30,7 +30,7 @@ const nStages = s => SEC[s].stages.length;
 
 /* ---------------- Save data ---------------- */
 const KEY = "mcatquest.v1";
-const DEF = {name:"Michael",xp:0,coins:0,color:"teal",hat:"band",skin:0,owned:{colors:["teal"],hats:["none","band"]},stages:{},stats:{},seen:{},missed:[],best:{rapid:0,parkour:0},badges:[],sound:true,music:true,streak:{last:"",days:0},maxCombo:0,reviewCleared:0};
+const DEF = {name:"Michael",xp:0,coins:0,color:"teal",hat:"band",skin:0,owned:{colors:["teal"],hats:["none","band"]},stages:{},stats:{},seen:{},missed:[],best:{rapid:0,parkour:0},badges:[],sound:true,music:true,streak:{last:"",days:0},maxCombo:0,reviewCleared:0,items:{fifty:1,hint:1,shield:1,potion:1}};
 let S = load();
 function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return Object.assign(JSON.parse(JSON.stringify(DEF)), d); } catch(e){} return JSON.parse(JSON.stringify(DEF)); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -62,12 +62,16 @@ const SKINS = ["#f3cfa8","#d9a273","#a86b45","#6e4128"];
 
 /* ---------------- Sound ---------------- */
 let AC;
+/* iPhone: make audio play like media (ignores the silent switch, like a game or video) */
+function audioInit(){
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch(e){}
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== "running") AC.resume(); } catch(e){}
+}
 function sfx(t){
   if (!S.sound) return;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === "suspended") AC.resume();
-    const seq = {ok:[[660,.07],[990,.11]],bad:[[220,.12],[150,.18]],win:[[523,.1],[659,.1],[784,.1],[1046,.25]],tap:[[520,.03]],lvl:[[392,.08],[523,.08],[659,.08],[784,.08],[1046,.3]],jump:[[480,.05]],coin:[[988,.05],[1319,.09]],crit:[[660,.05],[880,.05],[1320,.12]],ko:[[300,.08],[200,.08],[120,.2]],rage:[[110,.2],[104,.2],[98,.4]],lose:[[392,.15],[330,.15],[262,.3]]}[t] || [];
+    audioInit();
+    const seq = {ok:[[660,.07],[990,.11]],bad:[[220,.12],[150,.18]],win:[[523,.1],[659,.1],[784,.1],[1046,.25]],tap:[[520,.03]],lvl:[[392,.08],[523,.08],[659,.08],[784,.08],[1046,.3]],jump:[[480,.05]],coin:[[988,.05],[1319,.09]],crit:[[660,.05],[880,.05],[1320,.12]],ko:[[300,.08],[200,.08],[120,.2]],rage:[[110,.2],[104,.2],[98,.4]],heal:[[523,.07],[659,.07],[784,.07],[1046,.12]],shield:[[392,.06],[784,.12]],block:[[880,.05],[440,.1]],charge:[[262,.06],[330,.06],[392,.06],[523,.06],[659,.06],[784,.15]],strike:[[1046,.05],[784,.05],[1318,.2]],lose:[[392,.15],[330,.15],[262,.3]]}[t] || [];
     let tt = AC.currentTime;
     seq.forEach(([f,d]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = t === "bad" || t === "lose" || t === "rage" ? "sawtooth" : t === "ko" ? "triangle" : "square"; o.frequency.value = f; g.gain.setValueAtTime(.05, tt); g.gain.exponentialRampToValueAtTime(.001, tt + d); o.connect(g); g.connect(AC.destination); o.start(tt); o.stop(tt + d + .02); tt += d * .9; });
   } catch(e){}
@@ -234,14 +238,14 @@ SCREENS.world = s => {
       <div><b>${esc(name)}</b><div class="sub">${un ? (boss ? "Boss · " : "") + "vs " + esc(W.foes[i]) + " · " + QB.filter(q => q.s === s && q.st === st).length + " questions" : "Clear the stage before to unlock"}</div></div>
       <div class="stars">${[1,2,3].map(n => `<span class="${(k.stars || 0) >= n ? "" : "off"}">★</span>`).join("")}</div>
     </button>`; }).join("")}</div>
-  <p class="small muted" style="margin-top:14px">You have 3 hearts per battle. Each miss costs one. Finish with hearts left to win: no misses = ★★★.</p>`;
+  <p class="small muted" style="margin-top:14px">You have 3 hearts per battle and each miss costs one. Finish with hearts left to win: no misses = ★★★. Answer fast for crits, charge your special with right answers, and use power-ups (50/50, Hint, Shield, Heart) from the bar under the arena. Win battles to find more.</p>`;
 };
 
 /* ---------- Campaign battle ---------- */
 function startStage(s, st){
   clearTimers(); closeSheet(); screen = "battle";
   const qs = QB.filter(q => q.s === s && q.st === st);
-  R = {kind:"camp", s, st, list:(s === "cars" ? qs : shuffle(qs.slice())).map(prep), i:0, hearts:3, combo:0, correct:0, xp:0, coins:0, done:false, boss: st === nStages(s)};
+  R = {kind:"camp", s, st, list:(s === "cars" ? qs : shuffle(qs.slice())).map(prep), i:0, hearts:3, combo:0, correct:0, xp:0, coins:0, done:false, boss: st === nStages(s), meter:0, shield:false, special:false, used:false, gone:[], t0:performance.now()};
   renderBattle(); enter();
   MUSIC.play(R.boss ? "boss" : s);
   if (s === "cars") openPassage(R.list[0].q.p, true);
@@ -254,17 +258,52 @@ function renderBattle(){
     <div class="floor"></div>
     <div class="hearts" id="hearts">${[0,1,2].map(i => heartSVG(i < R.hearts)).join("")}</div>
     <div class="hpbox"><div class="ename">${esc(W.foes[R.st - 1])}${R.rage ? " · ENRAGED" : ""}</div><div class="hp"><i id="hpbar" style="width:${100 * hp / n}%"></i></div></div>
-    <div class="hero-s" id="heroS"><div class="idle">${heroSVG()}</div></div>
+    <div class="hero-s ${R.shield ? "shielded" : ""}" id="heroS"><div class="idle">${heroSVG()}</div></div>
     <div class="enemy-s ${R.rage ? "rage" : ""}" id="enemyS" data-s="${R.s}"><div class="idle">${enemySVG(R.s, R.st - 1, R.boss)}</div></div>
     <div class="combo" id="combo"></div>
   </div>
+  <div class="itembar" id="itembar">${itemsHTML()}</div>
   ${cur.q.p ? `<button class="btn ghost passbtn" data-act="passage">Read the passage</button>` : ""}
   <div class="card">
     <div class="qmeta"><span>${esc(cur.q.t)}</span><span>${R.combo > 1 ? "Combo x" + R.combo : ""}</span></div>
     <p class="qtext">${esc(cur.q.q)}</p>
+    <div id="hintbox"></div>
     ${optsHTML(cur)}
     <div id="explain"></div>
   </div>`;
+  R.t0 = performance.now(); R.used = false; R.gone = [];
+}
+const ITEMS = {
+  fifty:{n:"50/50",d:"Removes two wrong answers",p:30,ic:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#4fb3ff"/><path d="M12 2a10 10 0 0 1 0 20Z" fill="#1d6fb8"/><text x="12" y="16" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="ui-rounded,system-ui">½</text></svg>`},
+  hint:{n:"Hint",d:"Shows the high-yield takeaway early",p:20,ic:`<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V18h8v-3.3A7 7 0 0 0 12 2Z" fill="#ffc845" stroke="#7a5a00" stroke-width="1.5"/><rect x="9" y="19" width="6" height="3" rx="1" fill="#7a5a00"/></svg>`},
+  shield:{n:"Shield",d:"Blocks your next miss",p:40,ic:`<svg viewBox="0 0 24 24"><path d="M12 2 L20 5 V11 C20 16 16.5 20 12 22 C7.5 20 4 16 4 11 V5 Z" fill="#3ddc84" stroke="#145a34" stroke-width="1.6"/><path d="M8 12 L11 15 L16 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>`},
+  potion:{n:"Heart +1",d:"Restores one heart",p:35,ic:`<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="4" rx="1" fill="#c9d6d8"/><path d="M8 6h8v3l3 5v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6l3-5Z" fill="#ff5a5f" stroke="#8a1d22" stroke-width="1.4"/><path d="M12 18c-3-2-4-3.5-3-5s2.5-.5 3 .5c.5-1 2-2 3-.5s0 3-3 5Z" fill="#fff"/></svg>`}
+};
+function itemsHTML(){
+  const lock = !R || R.done;
+  return Object.entries(ITEMS).map(([k, it]) => `<button class="itm ${k === "shield" && R.shield ? "on" : ""}" data-item="${k}" ${lock || !S.items[k] ? "disabled" : ""} aria-label="${it.n}: ${it.d}">${it.ic}<b>${k === "shield" && R.shield ? "Active" : it.n}</b><span>x${S.items[k] || 0}</span></button>`).join("")
+    + `<button class="special ${R.meter >= 4 ? "ready" : ""} ${R.special ? "armed" : ""}" data-act="special" ${lock || R.meter < 4 || R.special ? "disabled" : ""} aria-label="Diagnosis Strike special move"><b>${R.special ? "Strike armed!" : R.meter >= 4 ? "Diagnosis Strike!" : "Special"}</b><span class="meter"><i style="width:${Math.min(100, R.meter / 4 * 100)}%"></i></span><small>${R.special ? "x2 XP if right" : R.meter >= 4 ? "Tap to unleash" : R.meter + "/4 charge"}</small></button>`;
+}
+function refreshItems(){ const b = document.getElementById("itembar"); if (b) b.innerHTML = itemsHTML(); }
+function removeWrong(n){
+  const cur = R.list[R.i], cands = cur.order.map((o, d) => d).filter(d => cur.order[d] !== cur.q.a && !R.gone.includes(d));
+  shuffle(cands).slice(0, n).forEach(d => { R.gone.push(d); const b = document.querySelectorAll(".opt")[d]; if (b) { b.classList.add("gone"); b.disabled = true; } });
+}
+function useItem(k){
+  if (!R || R.kind !== "camp" || R.done || !S.items[k]) return;
+  const cur = R.list[R.i];
+  if (k === "fifty") { if (R.gone.length >= 2) return toast("Already narrowed down"); removeWrong(2 - R.gone.length); R.used = true; sfx("tap"); }
+  if (k === "hint") { const h = document.getElementById("hintbox"); if (h.innerHTML) return; h.innerHTML = `<div class="takeaway"><small>Hint</small>${esc(cur.q.k)}</div>`; R.used = true; sfx("tap"); }
+  if (k === "shield") { if (R.shield) return toast("Shield already up"); R.shield = true; document.getElementById("heroS")?.classList.add("shielded"); sfx("shield"); }
+  if (k === "potion") { if (R.hearts >= 3) return toast("Hearts are already full"); R.hearts++; document.getElementById("hearts").innerHTML = [0,1,2].map(i => heartSVG(i < R.hearts)).join(""); anim("heroS", "healed"); sfx("heal"); }
+  S.items[k]--; save(); refreshItems();
+}
+function useSpecial(){
+  if (!R || R.kind !== "camp" || R.done || R.meter < 4 || R.special) return;
+  R.meter = 0; R.special = true; removeWrong(Math.max(0, 2 - R.gone.length));
+  const ar = document.getElementById("arena");
+  if (ar) { const b = document.createElement("div"); b.className = "phase-banner strike"; b.textContent = "DIAGNOSIS STRIKE! x2 XP"; ar.appendChild(b); setTimeout(() => b.remove(), 1700); }
+  anim("heroS", "charged"); sfx("charge"); refreshItems();
 }
 function anim(id, cls){ const el = document.getElementById(id); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function answerCamp(d){
@@ -275,19 +314,30 @@ function answerCamp(d){
   if (ok) {
     R.correct++; R.combo++; S.maxCombo = Math.max(S.maxCombo, R.combo);
     if (R.combo >= 5) award("combo5"); if (R.combo >= 10) award("combo10");
-    const crit = R.combo >= 3;
-    const gain = Math.round((10 + Math.min(R.combo, 10) * 2) * (R.rage ? 1.5 : 1)); R.xp += gain; R.coins += 2;
-    sfx(crit ? "crit" : "ok"); anim("heroS", "lunge");
-    setTimeout(() => { anim("enemyS", "hit"); hitFX(crit, 80 + R.combo * 20 + (R.rage ? 50 : 0)); }, 180);
+    const secs = (performance.now() - R.t0) / 1000, limit = cur.q.p ? 35 : 10 + cur.q.q.length / 25;
+    const fast = !R.used && !R.special && secs <= limit, strike = R.special, crit = strike || fast || R.combo >= 3;
+    const gain = Math.round((10 + Math.min(R.combo, 10) * 2) * (R.rage ? 1.5 : 1) * (strike ? 2 : 1)) + (fast ? 10 : 0); R.xp += gain; R.coins += 2 + (fast ? 1 : 0);
+    if (!strike) R.meter = Math.min(4, R.meter + 1);
+    const label = strike ? "STRIKE!" : fast ? "FAST CRIT!" : crit ? "CRIT!" : "";
+    sfx(strike ? "strike" : crit ? "crit" : "ok"); anim("heroS", "lunge");
+    if (strike) beamFX();
+    setTimeout(() => { anim("enemyS", "hit"); hitFX(crit, (80 + R.combo * 20 + (R.rage ? 50 : 0)) * (strike ? 2 : 1), label); }, 180);
+    if (R.meter === 4 && !strike) setTimeout(() => toast("Special charged! Tap Diagnosis Strike"), 600);
     if (R.boss && !R.rage && R.correct >= Math.ceil(R.list.length / 2) && R.correct < R.list.length) R.rageNext = true;
     const hb = document.getElementById("hpbar"); if (hb) hb.style.width = 100 * (R.list.length - R.correct) / R.list.length + "%";
     const c = document.getElementById("combo"); if (c) { c.textContent = R.combo > 1 ? `Combo x${R.combo}! +${gain} XP` : `+${gain} XP`; anim("combo", "show"); }
   } else {
-    R.hearts--; R.combo = 0; sfx("bad");
-    anim("enemyS", "lungeL"); setTimeout(() => { anim("heroS", "hurt"); anim("arena", "shake"); missFX(); }, 180);
+    R.combo = 0;
+    if (R.shield) {
+      R.shield = false; sfx("block"); anim("enemyS", "lungeL");
+      setTimeout(() => { const h = document.getElementById("heroS"); h && h.classList.remove("shielded"); anim("heroS", "blocked"); blockFX(); }, 180);
+    } else {
+      R.hearts--; sfx("bad");
+      anim("enemyS", "lungeL"); setTimeout(() => { anim("heroS", "hurt"); anim("arena", "shake"); missFX(); }, 180);
+    }
     const h = document.getElementById("hearts"); if (h) h.innerHTML = [0,1,2].map(i => heartSVG(i < R.hearts)).join("");
   }
-  save();
+  R.special = false; save(); refreshItems();
   const last = R.i + 1 >= R.list.length, dead = R.hearts <= 0;
   const ex = document.getElementById("explain");
   ex.innerHTML = `<div class="explain">${explainHTML(cur.q, cur.order, d, ok)}<button class="btn" data-act="nextCamp" style="width:100%">${dead ? "See result" : last ? "Finish the battle" : "Next question ›"}</button></div>`;
@@ -311,6 +361,7 @@ function endStage(win){
     const k = stageKey(R.s, R.st), old = S.stages[k] || {};
     S.stages[k] = {done:true, stars:Math.max(old.stars || 0, stars)};
     R.xp += 30 + (R.boss ? 50 : 0); R.coins += 10 * stars;
+    if (R.boss || Math.random() < .5) { const k = pickOne(Object.keys(ITEMS)); S.items[k] = (S.items[k] || 0) + 1; R.drop = k; }
     if (stars === 3) award("perfect");
     if (worldDone(R.s)) award("w_" + R.s);
     if (ORDER.every(worldDone)) award("all");
@@ -326,7 +377,7 @@ function endStage(win){
     <h2 style="font-size:32px;color:${win ? "var(--gold)" : "var(--bad)"}">${win ? (R.boss ? "Boss defeated!" : "Victory!") : "Knocked out!"}</h2>
     <p class="muted" style="margin:6px 0 0">${win ? esc(foe) + " goes down." : "You ran out of hearts against " + esc(foe) + ". Every miss is saved to Weak Spots."}</p>
     <div class="bigstars">${[1,2,3].map(i => `<span style="color:${stars >= i ? "var(--gold)" : "#335a5d"}">★</span>`).join("")}</div>
-    <div class="reward"><span class="pill">${R.correct}/${R.list.length} correct</span><span class="pill">+${R.xp} XP</span><span class="pill">${COIN}+${R.coins}</span></div>
+    <div class="reward"><span class="pill">${R.correct}/${R.list.length} correct</span><span class="pill">+${R.xp} XP</span><span class="pill">${COIN}+${R.coins}</span>${R.drop ? `<span class="pill" style="color:var(--gold)">Loot: ${ITEMS[R.drop].n}</span>` : ""}</div>
     <div class="stack">
       ${hasNext ? `<button class="btn" data-stage="${R.s}|${R.st + 1}">Next stage ›</button>` : ""}
       ${win && R.st === n ? `<button class="btn gold" data-go="home">World cleared! Back to base</button>` : ""}
@@ -341,14 +392,23 @@ const AMB = {chem:{n:9,html:i => `<span class="amb" style="left:${5 + Math.rando
   psy:{n:10,html:i => `<span class="amb" style="left:${5 + Math.random() * 90}%;font-size:${10 + i % 3 * 5}px;color:#fff;--sway:${-30 + Math.random() * 60}px;animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s">✦</span>`},
   cars:{n:9,html:i => `<span class="amb" style="left:${5 + Math.random() * 90}%;font:900 ${11 + i % 3 * 4}px Georgia,serif;color:#1b3550aa;--sway:${-30 + Math.random() * 60}px;animation-duration:${4 + Math.random() * 3}s;animation-delay:${-Math.random() * 6}s">${"AaRgQeIs"[i % 8]}</span>`}};
 function ambHTML(s){ const a = AMB[s]; return a ? Array.from({length:a.n}, (_, i) => a.html(i)).join("") : ""; }
-function hitFX(crit, dmg){
+function hitFX(crit, dmg, label){
   const ar = document.getElementById("arena"), en = document.getElementById("enemyS"); if (!ar || !en) return;
   const ab = ar.getBoundingClientRect(), eb = en.getBoundingClientRect(), x = eb.left - ab.left + eb.width / 2, y = eb.top - ab.top + eb.height * .4;
   const f = document.createElement("div"); f.className = "flash"; ar.appendChild(f); setTimeout(() => f.remove(), 300);
-  const d = document.createElement("div"); d.className = "dmg" + (crit ? " crit" : ""); d.textContent = (crit ? "CRIT! " : "-") + dmg; d.style.left = x + "px"; d.style.top = (y - 20) + "px"; ar.appendChild(d); setTimeout(() => d.remove(), 950);
+  const d = document.createElement("div"); d.className = "dmg" + (crit ? " crit" : ""); d.textContent = (label ? label + " " : "") + "-" + dmg; d.style.left = x + "px"; d.style.top = (y - 20) + "px"; ar.appendChild(d); setTimeout(() => d.remove(), 950);
   const cols = ["#fff", "#ffc845", "#ff6b4a", SEC[R.s].c];
   for (let i = 0; i < (crit ? 22 : 12); i++) { const p = document.createElement("span"), a = Math.random() * Math.PI * 2, r = 40 + Math.random() * (crit ? 80 : 50); p.className = "spark"; p.style.cssText = `left:${x}px;top:${y}px;background:${cols[i % 4]};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px`; ar.appendChild(p); setTimeout(() => p.remove(), 650); }
   if (crit) anim("arena", "shake");
+}
+function beamFX(){
+  const ar = document.getElementById("arena"); if (!ar) return;
+  const b = document.createElement("div"); b.className = "beam"; ar.appendChild(b); setTimeout(() => b.remove(), 700);
+}
+function blockFX(){
+  const ar = document.getElementById("arena"), h = document.getElementById("heroS"); if (!ar || !h) return;
+  const ab = ar.getBoundingClientRect(), hb = h.getBoundingClientRect();
+  const d = document.createElement("div"); d.className = "dmg block"; d.textContent = "BLOCKED!"; d.style.left = (hb.left - ab.left + hb.width / 2 + 20) + "px"; d.style.top = (hb.top - ab.top) + "px"; ar.appendChild(d); setTimeout(() => d.remove(), 950);
 }
 function missFX(){ const v = document.createElement("div"); v.className = "vignette"; document.body.appendChild(v); setTimeout(() => v.remove(), 550); }
 function enrage(){
@@ -490,6 +550,8 @@ SCREENS.profile = () => {
   <div class="badges">${BADGES.map((b, i) => `<div class="bdg ${S.badges.includes(b.id) ? "" : "off"}">${medalSVG(b.c, i + 1)}${esc(b.n)}<div class="muted" style="font-weight:600;margin-top:2px">${esc(b.d)}</div></div>`).join("")}</div>
   <div class="sect">Shop: scrubs <span class="small muted">${COIN}${S.coins}</span></div>
   <div class="shop">${Object.entries(COLORS).map(([k, [c, p]]) => item("colors", k, k[0].toUpperCase() + k.slice(1), p, heroSVG({color:k}))).join("")}</div>
+  <div class="sect">Shop: power-ups <span class="small muted">Used in campaign battles</span></div>
+  <div class="shop">${Object.entries(ITEMS).map(([k, it]) => `<button class="item" data-buyitem="${k}"><div class="pic">${it.ic}</div><div>${it.n}</div><div class="small muted" style="font-weight:600">${it.d}</div><div class="small" style="color:var(--gold)">${COIN}${it.p} · own ${S.items[k] || 0}</div></button>`).join("")}</div>
   <div class="sect">Shop: gear</div>
   <div class="shop">${Object.entries(HATS).map(([k, [l, p]]) => item("hats", k, l, p, heroSVG({hat:k}))).join("")}</div>
   <div class="sect">Look</div>
@@ -738,21 +800,22 @@ const MUSIC = (() => {
   function stopLoop(){ clearInterval(iv); iv = 0; cur = null; }
   function startLoop(name){
     if (!AC || !S.music || !T[name]) return;
-    if (!master) { master = AC.createGain(); master.gain.value = .09; master.connect(AC.destination); }
+    if (!master) { master = AC.createGain(); master.gain.value = .14; master.connect(AC.destination); }
     if (cur === name) return;
     cur = name; step = 0; next = AC.currentTime + .05; clearInterval(iv); iv = setInterval(tick, 25);
   }
   return {
     play(name){ want = name; if (S.music) startLoop(name); },
-    unlock(){ try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); if (S.music && want && !cur) startLoop(want); } catch(e){} },
+    unlock(){ try { audioInit(); if (S.music && want && !cur) startLoop(want); } catch(e){} },
     sync(){ if (S.music) { this.unlock(); startLoop(want || "home"); } else stopLoop(); },
     pause(){ stopLoop(); }
   };
 })();
-document.addEventListener("visibilitychange", () => { if (document.hidden) { MUSIC.pause(); AC && AC.suspend && AC.suspend(); } else if (AC) { AC.resume(); MUSIC.sync(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { MUSIC.pause(); AC && AC.suspend && AC.suspend(); } else if (AC) { audioInit(); MUSIC.sync(); } });
 
 /* ---------------- Events ---------------- */
-app.addEventListener("click", onClick); document.body.addEventListener("click", e => { if (e.target.closest(".sheet")) onClick(e); });
+app.addEventListener("click", onClick);
+document.addEventListener("touchend", () => MUSIC.unlock(), {passive:true}); document.body.addEventListener("click", e => { if (e.target.closest(".sheet")) onClick(e); });
 function onClick(e){
   const b = e.target.closest("button"); if (!b) return;
   MUSIC.unlock();
@@ -764,10 +827,13 @@ function onClick(e){
   if (ds.rsec) { rapidSec = ds.rsec; sfx("tap"); return go("rapidMenu"); }
   if (ds.psec) { pkSec = ds.psec; sfx("tap"); return go("parkourMenu"); }
   if (ds.buy) { const [k, key] = ds.buy.split("|"); return buy(k, key); }
+  if (ds.buyitem) { const it = ITEMS[ds.buyitem]; if (S.coins < it.p) { sfx("bad"); return toast("Need " + (it.p - S.coins) + " more coins"); } S.coins -= it.p; S.items[ds.buyitem] = (S.items[ds.buyitem] || 0) + 1; save(); sfx("coin"); toast("Bought " + it.n); const y = scrollY; go("profile"); return scrollTo(0, y); }
+  if (ds.item) return useItem(ds.item);
   if (ds.skin != null) { S.skin = +ds.skin; save(); sfx("tap"); return go("profile"); }
   switch (ds.act) {
     case "passage": { const cur = R.list[R.i]; return openPassage(cur.q.p, false); }
-    case "closesheet": return closeSheet();
+    case "closesheet": if (R && R.kind === "camp") R.t0 = performance.now(); return closeSheet();
+    case "special": return useSpecial();
     case "nextCamp": return nextCamp();
     case "rapidGo": return startRapid();
     case "reviewGo": return startReview();

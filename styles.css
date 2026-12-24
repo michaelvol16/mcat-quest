@@ -188,3 +188,38 @@ details.miss summary{font-weight:800;cursor:pointer}
 .opt.wrong{animation:shake .35s}
 @keyframes pop2{50%{transform:scale(1.04)}}
 .verdict.ok{animation:pop2 .4s}
+
+/* ===== Round 2: power-ups and specials ===== */
+.itembar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.6fr);gap:6px;margin:-2px 0 12px}
+.itm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:62px;padding:6px 2px;border-radius:14px;background:var(--panel);box-shadow:0 4px 0 #0b2224;font-size:11px;line-height:1.1;transition:transform .08s}
+.itm svg{width:24px;height:24px}
+.itm b{font-size:11px}
+.itm span{font-size:11px;color:var(--mute);font-weight:800}
+.itm:active{transform:translateY(3px);box-shadow:0 1px 0 #0b2224}
+.itm[disabled]{opacity:.38}
+.itm.on{background:#1e6b46;opacity:1}
+.special{position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:6px 10px;border-radius:14px;background:#3a2a5a;box-shadow:0 4px 0 #1b1030;text-align:left;min-height:62px;overflow:hidden}
+.special b{font-size:13px}
+.special small{font-size:11px;color:#d9c4ff;font-weight:800}
+.special .meter{display:block;height:8px;border-radius:9px;background:#0005;overflow:hidden}
+.special .meter i{display:block;height:100%;background:linear-gradient(90deg,#b48cff,#ffc845);transition:width .4s}
+.special[disabled]{opacity:.75}
+.special.ready{background:linear-gradient(135deg,#8a63e8,#ff6b4a);animation:ready 1s ease-in-out infinite;opacity:1}
+.special.armed{background:linear-gradient(135deg,#ffc845,#ff6b4a);color:#3a2a00;opacity:1}
+.special.armed small{color:#3a2a00}
+@keyframes ready{50%{box-shadow:0 4px 0 #1b1030,0 0 18px #ffc845}}
+.opt.gone{opacity:.18;transform:scale(.97);pointer-events:none;filter:grayscale(1);text-decoration:line-through}
+.hero-s.shielded::after{content:"";position:absolute;inset:-10px -14px -4px;border-radius:50%;border:3px solid #3ddc84;background:radial-gradient(circle,#3ddc8400 55%,#3ddc8455);animation:shieldp 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes shieldp{50%{transform:scale(1.05);opacity:.75}}
+.healed{animation:healed .6s}
+@keyframes healed{40%{filter:brightness(1.6) drop-shadow(0 0 14px #ff5a5f);transform:scale(1.08)}}
+.charged .idle{animation:charge .25s linear 4!important}
+@keyframes charge{50%{filter:brightness(2) drop-shadow(0 0 16px #ffc845);transform:translateY(-4px)}}
+.blocked{animation:blocked .45s}
+@keyframes blocked{30%{transform:translateX(-6px) scale(1.05);filter:brightness(1.5)}}
+.dmg.block{color:#3ddc84;text-shadow:0 3px 0 #145a34,0 0 12px #3ddc84}
+.beam{position:absolute;left:90px;right:60px;top:56%;height:18px;margin-top:-9px;border-radius:12px;background:linear-gradient(90deg,#fff,#ffc845,#ff6b4a);box-shadow:0 0 24px #ffc845,0 0 48px #ff6b4a;transform-origin:left center;animation:beam .6s ease-out forwards;z-index:4}
+@keyframes beam{0%{transform:scaleX(0)}40%{transform:scaleX(1)}100%{transform:scaleX(1);opacity:0}}
+.phase-banner.strike{background:linear-gradient(90deg,#8a63e8ee,#ff6b4aee)}
+.item .pic{height:60px;display:grid;place-items:center}.item .pic svg{width:44px;height:44px}
+.item svg.ci,.itm svg.ci{width:15px;height:15px;display:inline-block;vertical-align:-2px}
