@@ -33,6 +33,7 @@ const KEY = "mcatquest.v1";
 const DEF = {name:"Michael",xp:0,coins:0,color:"teal",hat:"band",skin:0,owned:{colors:["teal"],hats:["none","band"]},stages:{},stats:{},seen:{},missed:[],best:{rapid:0,parkour:0},badges:[],sound:true,music:true,streak:{last:"",days:0},maxCombo:0,reviewCleared:0,items:{fifty:1,hint:1,shield:1,potion:1}};
 let S = load();
 S.best = Object.assign({rapid:0, parkour:0, rush:0, dx:0, hunt:{}, match:{}}, S.best); S.daily = S.daily || {};
+S.perks = S.perks || {dj:false}; S.codex = S.codex || Object.keys(S.seen).filter(id => S.seen[id].c > 0);
 function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return Object.assign(JSON.parse(JSON.stringify(DEF)), d); } catch(e){} return JSON.parse(JSON.stringify(DEF)); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
@@ -60,7 +61,9 @@ const BADGES = [
   {id:"rush",n:"Boss Slayer",d:"Clear Boss Rush",c:"#ff5a5f"},
   {id:"detective",n:"Master Diagnostician",d:"Score 1000+ in Diagnose the Patient",c:"#3ddc84"},
   {id:"hunter",n:"Treasure Hunter",d:"Find all 9 gems in a passage",c:"#ffc845"},
-  {id:"matcher",n:"Quick Matcher",d:"Finish Match Blitz with 25+ seconds left",c:"#b48cff"}
+  {id:"matcher",n:"Quick Matcher",d:"Finish Match Blitz with 25+ seconds left",c:"#b48cff"},
+  {id:"collector",n:"Card Collector",d:"Unlock 60 Codex cards",c:"#4fb3ff"},
+  {id:"codexall",n:"Walking Textbook",d:"Unlock every Codex card",c:"#ffc845"}
 ];
 const COLORS = {teal:["#1fa39a",0],coral:["#ff6b4a",50],gold:["#f2b632",80],violet:["#8a63e8",100],sky:["#3f9fe8",120],night:["#2b3445",150]};
 const HATS = {none:["No hat",0],band:["Headband",0],cap:["Surgical cap",60],beret:["Beret",90],steth:["Stethoscope",120],crown:["Crown",250]};
@@ -111,6 +114,7 @@ function record(q, ok, mode){
   if (!ok && i < 0) S.missed.push(q.id);
   if (ok && i >= 0) { S.missed.splice(i, 1); if (mode === "review") { S.reviewCleared++; if (S.reviewCleared >= 10) award("review"); } }
   if (ok) award("first");
+  if (ok && q.id && !S.codex.includes(q.id)) { S.codex.push(q.id); codexChip(q); if (S.codex.length >= 60) award("collector"); if (S.codex.length >= QB.length) award("codexall"); }
   save();
 }
 const stageKey = (s, st) => s + "-" + st;
@@ -164,6 +168,7 @@ const ICON = {
   rapid:`<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="15" fill="#ffc845" stroke="#7a5a00" stroke-width="3"/><path d="M20 22 L20 12 M20 22 L27 26" stroke="#7a5a00" stroke-width="3" stroke-linecap="round"/><rect x="16" y="2" width="8" height="5" rx="2" fill="#7a5a00"/></svg>`,
   parkour:`<svg viewBox="0 0 40 40"><rect x="2" y="26" width="14" height="12" fill="#145a68"/><rect x="24" y="18" width="14" height="20" fill="#145a68"/><circle cx="18" cy="8" r="4" fill="#fff"/><path d="M18 12 L16 20 L10 24 M16 20 L22 22 M17 15 L24 12 M17 15 L11 13" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`,
   review:`<svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="11" fill="none" stroke="#fff" stroke-width="4"/><path d="M25 25 L36 36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M12 17 L16 21 L23 13" stroke="#3ddc84" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+  codex:`<svg viewBox="0 0 40 40"><rect x="6" y="9" width="20" height="26" rx="3" fill="#4fb3ff" transform="rotate(-8 16 22)"/><rect x="14" y="6" width="20" height="26" rx="3" fill="#fff"/><path d="M19 14 H29 M19 19 H29 M19 24 H25" stroke="#1b3550" stroke-width="2.4" stroke-linecap="round"/></svg>`,
   daily:`<svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="27" rx="5" fill="#fff"/><rect x="5" y="8" width="30" height="9" rx="4" fill="#4fb3ff"/><rect x="11" y="4" width="4" height="9" rx="2" fill="#1b3550"/><rect x="25" y="4" width="4" height="9" rx="2" fill="#1b3550"/><path d="M13 26 L18 30 L27 21" stroke="#3ddc84" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
   rush:`<svg viewBox="0 0 40 40"><path d="M6 30 L8 12 L15 20 L20 8 L25 20 L32 12 L34 30 Z" fill="#ffc845" stroke="#7a5a00" stroke-width="2"/><rect x="6" y="30" width="28" height="5" rx="2" fill="#ff5a5f"/></svg>`,
   dx:`<svg viewBox="0 0 40 40"><rect x="8" y="5" width="24" height="31" rx="4" fill="#fff"/><rect x="14" y="2" width="12" height="7" rx="3" fill="#7c8b8d"/><path d="M11 22 H16 L18 16 L22 28 L24 22 H29" stroke="#ff5a5f" stroke-width="2.6" fill="none" stroke-linejoin="round"/></svg>`,
@@ -244,23 +249,50 @@ SCREENS.home = () => {
     <button class="mode" data-go="rapidMenu"><div class="mi" style="background:#4a3a0a">${ICON.rapid}</div><div><b>Rapid Fire</b><span>60 seconds. Combos multiply your score. Best: ${S.best.rapid}</span></div><span></span></button>
     <button class="mode" data-go="parkourMenu"><div class="mi" style="background:#145a68">${ICON.parkour}</div><div><b>Parkour Run</b><span>Jump across rooftops to land on your answer</span></div><span></span></button>
     <button class="mode" data-go="review"><div class="mi" style="background:#1e6b46">${ICON.review}</div><div><b>Weak Spots</b><span>Replay the questions you missed until they stick</span></div>${S.missed.length ? `<span class="badge">${S.missed.length}</span>` : "<span></span>"}</button>
+    <button class="mode" data-go="codex"><div class="mi" style="background:#1d4f7a">${ICON.codex}</div><div><b>Codex</b><span>Your collection of high-yield flashcards</span></div><span class="pill">${S.codex.length}/${QB.length}</span></button>
     <button class="mode" data-go="profile"><div class="mi" style="background:#4b2c8a">${ICON.profile}</div><div><b>Profile, Badges & Shop</b><span>${S.badges.length}/${BADGES.length} badges · spend coins on gear</span></div><span></span></button>
   </div>
   <p class="small muted center" style="margin-top:22px">Original practice questions in the MCAT style. Not affiliated with or endorsed by the AAMC.</p>`;
 };
 
-SCREENS.world = s => {
-  const W = SEC[s];
-  app.innerHTML = top(W.world) + `
-  <div class="wbanner" style="background:${W.grad}"><h2>${W.world}</h2><p>${W.name}: ${W.blurb}</p>${enemySVG(s, 4, true)}</div>
-  <div class="path">${W.stages.map((name, i) => { const st = i + 1, k = S.stages[stageKey(s, st)] || {}, un = unlocked(s, st), boss = st === nStages(s); return `
-    <button class="node ${un ? "" : "locked"} ${boss ? "boss" : ""}" data-stage="${s}|${st}" ${un ? "" : "disabled"}>
-      <div class="nn" style="background:${W.c}">${boss ? "♛" : st}</div>
-      <div><b>${esc(name)}</b><div class="sub">${un ? (boss ? "Boss · " : "") + "vs " + esc(W.foes[i]) + " · " + QB.filter(q => q.s === s && q.st === st).length + " questions" : "Clear the stage before to unlock"}</div></div>
-      <div class="stars">${[1,2,3].map(n => `<span class="${(k.stars || 0) >= n ? "" : "off"}">★</span>`).join("")}</div>
-    </button>`; }).join("")}</div>
-  <p class="small muted" style="margin-top:14px">You have 3 hearts per battle and each miss costs one. Finish with hearts left to win: no misses = ★★★. Answer fast for crits, charge your special with right answers, and use power-ups (50/50, Hint, Shield, Heart) from the bar under the arena. Win battles to find more.</p>`;
+const MAPX = [22, 74, 30, 70, 26, 72];
+const DECOR = {
+  chem:i => `<div class="dec flask" style="left:${[8, 80, 12, 84][i % 4]}%;top:${60 + i * 110}px"><svg viewBox="0 0 40 50"><rect x="15" y="2" width="10" height="16" fill="#e9f6ff" stroke="#1b3a40" stroke-width="2"/><path d="M15 18 L4 44 Q3 48 8 48 H32 Q37 48 36 44 L25 18Z" fill="#e9f6ff" stroke="#1b3a40" stroke-width="2"/><path d="M8 38 H32 L36 44 Q37 48 32 48 H8 Q3 48 4 44Z" fill="#ff8a3d"/></svg><i></i><i></i><i></i></div>`,
+  bio:i => `<div class="dec vine" style="left:${[2, 88, 6, 90][i % 4]}%;top:${20 + i * 120}px"><svg viewBox="0 0 30 120"><path d="M15 0 Q2 30 15 60 T15 120" fill="none" stroke="#145a34" stroke-width="4"/><ellipse cx="7" cy="28" rx="7" ry="4" fill="#2fbf71"/><ellipse cx="23" cy="58" rx="7" ry="4" fill="#2fbf71"/><ellipse cx="7" cy="92" rx="7" ry="4" fill="#2fbf71"/></svg></div>`,
+  psy:i => `<div class="dec thought" style="left:${[6, 80, 10, 82][i % 4]}%;top:${50 + i * 115}px;animation-delay:${-i * .7}s"><svg viewBox="0 0 60 44"><ellipse cx="30" cy="18" rx="26" ry="16" fill="#fff"/><circle cx="12" cy="36" r="4" fill="#fff"/><circle cx="6" cy="42" r="2" fill="#fff"/><text x="30" y="24" text-anchor="middle" font-size="16" font-weight="900" fill="#9b6bff" font-family="ui-rounded,system-ui">${["?","!","…","?"][i % 4]}</text></svg></div>`,
+  cars:i => `<div class="dec page" style="left:${[4, 82, 8, 86][i % 4]}%;top:${40 + i * 120}px;animation-delay:${-i * 1.1}s"><svg viewBox="0 0 36 44"><path d="M2 2 H26 L34 10 V42 H2Z" fill="#fff8ea" stroke="#1b3550" stroke-width="2"/><path d="M8 16 H28 M8 22 H28 M8 28 H22" stroke="#9fb3c4" stroke-width="2"/></svg></div>`
 };
+let mapSel = {};
+SCREENS.world = s => {
+  const W = SEC[s], n = nStages(s), gap = 118, H = gap * (n - 1) + 120;
+  const y = i => H - 60 - i * gap, cur = (() => { for (let i = 0; i < n; i++) if (!(S.stages[stageKey(s, i + 1)] || {}).done) return i; return n - 1; })();
+  const sel = Math.min(mapSel[s] ?? cur, n - 1); mapSel[s] = sel;
+  const pts = W.stages.map((_, i) => [MAPX[i], y(i)]);
+  const path = pts.map((p, i) => (i ? "L" : "M") + p[0] + " " + p[1]).join(" ");
+  app.innerHTML = top(W.world) + `
+  <div class="map" id="map" style="height:${H}px;background:${W.grad}">
+    ${ambHTML(s)}${Array.from({length:Math.ceil(n * .8)}, (_, i) => DECOR[s](i)).join("")}
+    <svg class="mappath" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#ffffffaa" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="${path}" fill="none" stroke="#10201f55" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+    ${W.stages.map((name, i) => { const st = i + 1, k = S.stages[stageKey(s, st)] || {}, un = unlocked(s, st), boss = st === n; return `<button class="mnode ${un ? "" : "locked"} ${boss ? "boss" : ""} ${k.done ? "done" : ""} ${i === sel ? "sel" : ""}" data-mapnode="${s}|${i}" style="left:${pts[i][0]}%;top:${pts[i][1]}px;--c:${W.c}" aria-label="${esc(name)}">${boss ? "♛" : st}<span class="mstars">${[1,2,3].map(q => `<i class="${(k.stars || 0) >= q ? "on" : ""}">★</i>`).join("")}</span></button>`; }).join("")}
+    <div class="mhero" id="mhero" style="left:${pts[sel][0]}%;top:${pts[sel][1]}px"><div class="idle">${heroSVG()}</div></div>
+  </div>
+  <div id="stagecard"></div>
+  <p class="small muted" style="margin-top:12px">Tap a stage to walk there. 3 hearts per battle and each miss costs one: no misses = ★★★. Answer fast for crits, charge your special, and use power-ups from the bar under the arena.</p>`;
+  stageCard(s, sel);
+  setTimeout(() => { const h = document.getElementById("mhero"); if (h) h.scrollIntoView({block:"center", behavior:"smooth"}); }, 250);
+};
+function stageCard(s, i){
+  const W = SEC[s], st = i + 1, k = S.stages[stageKey(s, st)] || {}, un = unlocked(s, st), boss = st === nStages(s), c = document.getElementById("stagecard"); if (!c) return;
+  c.innerHTML = `<div class="scard"><div class="sfoe" data-s="${s}"><div class="idle">${enemySVG(s, i, boss)}</div></div><div class="sp"><div class="small" style="color:${W.c};font-weight:900">${boss ? "BOSS STAGE" : "Stage " + st}</div><b style="font-size:18px">${esc(W.stages[i])}</b><div class="small muted">vs ${esc(W.foes[i])} · ${QB.filter(q => q.s === s && q.st === st).length} questions</div><div class="stars">${[1,2,3].map(n => `<span class="${(k.stars || 0) >= n ? "" : "off"}">★</span>`).join("")}</div></div></div>
+  ${un ? `<button class="btn" data-stage="${s}|${st}" style="width:100%;margin-top:10px">${k.done ? "Replay battle" : "Fight!"}</button>` : `<button class="btn ghost" disabled style="width:100%;margin-top:10px">Clear stage ${st - 1} to unlock</button>`}`;
+}
+function walkTo(s, i){
+  const n = nStages(s), gap = 118, H = gap * (n - 1) + 120, h = document.getElementById("mhero"); if (!h) return;
+  if (!unlocked(s, i + 1)) { sfx("bad"); toast("Clear stage " + i + " first"); }
+  mapSel[s] = i; document.querySelectorAll(".mnode").forEach((b, k) => b.classList.toggle("sel", k === i));
+  h.classList.add("walking"); h.style.left = MAPX[i] + "%"; h.style.top = (H - 60 - i * gap) + "px";
+  sfx("tap"); setTimeout(() => sfx("jump"), 250); setTimeout(() => { h.classList.remove("walking"); stageCard(s, i); }, 650);
+}
 
 /* ---------- Campaign battle ---------- */
 function startStage(s, st){
@@ -715,6 +747,30 @@ function endMatch(win){
   enter();
 }
 
+/* ---------- Codex ---------- */
+let codexSec = "chem", flipped = {};
+function codexChip(q){ const c = document.createElement("div"); c.className = "cchip"; c.innerHTML = `<b>+ Codex card</b>${esc(q.t)}`; document.body.appendChild(c); setTimeout(() => c.remove(), 2200); }
+SCREENS.codex = () => {
+  const list = QB.filter(q => q.s === codexSec), got = list.filter(q => S.codex.includes(q.id));
+  app.innerHTML = top("Codex", "home", `<span class="pill">${S.codex.length}/${QB.length}</span>`) + `
+  <p class="muted" style="margin:0 0 10px">Every question you get right unlocks its high-yield card. Tap a card to flip it.</p>
+  <div class="chips">${ORDER.map(s => `<button class="chip" data-csec="${s}" aria-pressed="${codexSec === s}">${SEC[s].name} ${QB.filter(q => q.s === s && S.codex.includes(q.id)).length}/${QB.filter(q => q.s === s).length}</button>`).join("")}</div>
+  <button class="btn" data-act="study" style="width:100%;margin:12px 0" ${got.length ? "" : "disabled"}>Study ${got.length} card${got.length === 1 ? "" : "s"} as flashcards</button>
+  <div class="cgrid">${list.map(q => S.codex.includes(q.id) ? `<button class="fc ${flipped[q.id] ? "flip" : ""}" data-card="${q.id}" style="--c:${SEC[q.s].c}"><div class="in"><div class="face front"><small>Stage ${q.st}</small><b>${esc(q.t)}</b><span>Tap to flip</span></div><div class="face back"><small>${esc(q.t)}</small>${esc(q.k)}</div></div></button>` : `<div class="fc locked"><div class="in"><div class="face front"><small>Stage ${q.st}</small><b>???</b><span>Answer it right to unlock</span></div></div></div>`).join("")}</div>`;
+};
+function study(){
+  const got = shuffle(QB.filter(q => q.s === codexSec && S.codex.includes(q.id)));
+  if (!got.length) return;
+  R = {kind:"study", list:got, i:0, flip:false};
+  renderStudy(); enter();
+}
+function renderStudy(){
+  const q = R.list[R.i];
+  app.innerHTML = top("Flashcards", "codex", `<span class="pill">${R.i + 1}/${R.list.length}</span>`) + `
+  <button class="fc big ${R.flip ? "flip" : ""}" data-act="studyFlip" style="--c:${SEC[q.s].c}"><div class="in"><div class="face front"><small>${SEC[q.s].name} · Stage ${q.st}</small><b>${esc(q.t)}</b><p>${esc(q.q)}</p><span>Tap to reveal the takeaway</span></div><div class="face back"><small>${esc(q.t)}</small><b style="font-size:19px;line-height:1.35">${esc(q.k)}</b><p>Answer: ${esc(q.o[q.a])}</p></div></div></button>
+  <div class="row" style="margin-top:14px"><button class="btn ghost sp" data-act="studyPrev" ${R.i ? "" : "disabled"}>‹ Prev</button><button class="btn sp" data-act="studyNext">${R.i + 1 >= R.list.length ? "Done" : "Next ›"}</button></div>`;
+}
+
 /* ---------- Rapid Fire ---------- */
 let rapidSec = "all";
 SCREENS.rapidMenu = () => {
@@ -864,15 +920,18 @@ function buy(kind, key){
 }
 
 /* ---------- Parkour ---------- */
-let pkSec = "all";
+let pkSec = "all", pkChase = false;
 SCREENS.parkourMenu = () => {
   app.innerHTML = top("Parkour Run") + `
   <div class="card center" style="padding:20px">
     <div style="width:84px;margin:0 auto">${ICON.parkour}</div>
     <h2 style="font-size:28px;margin-top:8px">Land on the answer</h2>
-    <p class="muted">Each question has four rooftop flags: A, B, C and D. Climb to one and stand still to lock it in. Grab coins on the way and dodge the spikes. 5 questions per run, no timer.</p>
+    <p class="muted">Each question has four rooftop flags: A, B, C and D. Climb to one and stand still to lock it in. Watch for springboards, crumbling stones, spinning saws and spikes. 5 questions per run.</p>
     <p class="scorebig">Best: ${S.best.parkour}/5</p>
   </div>
+  <div class="sect">Mode</div>
+  <div class="chips"><button class="chip" data-pkmode="run" aria-pressed="${!pkChase}">Free run</button><button class="chip" data-pkmode="chase" aria-pressed="${pkChase}">Chase: a ghost hunts you (3 hearts)</button></div>
+  <div class="card row" style="margin-top:12px"><div style="width:40px;flex:none">${ICON.parkour}</div><div class="sp"><b>Double jump</b><div class="small muted">${S.perks.dj ? "Unlocked. Tap jump again in mid-air." : "Jump again in mid-air. Unlock for 150 coins."}</div></div>${S.perks.dj ? '<span class="pill" style="color:var(--ok)">Owned</span>' : `<button class="btn gold" data-act="buyDJ" style="min-height:44px;padding:8px 14px;font-size:15px">${COIN}150</button>`}</div>
   <div class="sect">Pick a section</div>
   <div class="chips">${[["all","All science"],["chem","Chem/Phys"],["bio","Bio/Biochem"],["psy","Psych/Soc"]].map(([k, l]) => `<button class="chip" data-psec="${k}" aria-pressed="${pkSec === k}">${l}</button>`).join("")}</div>
   <button class="btn" data-act="pkGo" style="width:100%;margin-top:14px">Start running</button>`;
@@ -880,12 +939,12 @@ SCREENS.parkourMenu = () => {
 function startParkour(){
   clearTimers(); screen = "parkour";
   const pool = shuffle(QB.filter(q => q.s !== "cars" && (pkSec === "all" || q.s === pkSec)).slice()).slice(0, 5);
-  R = {kind:"pk", list:pool.map(prep), i:0, right:0, coins:0, done:false};
+  R = {kind:"pk", list:pool.map(prep), i:0, right:0, coins:0, done:false, chase:pkChase, hearts:3};
   renderParkour(); enter(); MUSIC.play("run");
 }
 function renderParkour(){
   const cur = R.list[R.i];
-  app.innerHTML = top("Parkour Run", "parkourMenu", `<span class="pill">${COIN}<span id="pkc">${R.coins}</span></span><span class="pill">${R.i + 1}/5</span>`) + `
+  app.innerHTML = top(R.chase ? "Chase Run" : "Parkour Run", "parkourMenu", `${R.chase ? `<span class="pill" id="pkh">${heartSVG(R.hearts > 0)}${heartSVG(R.hearts > 1)}${heartSVG(R.hearts > 2)}</span>` : ""}<span class="pill">${COIN}<span id="pkc">${R.coins}</span></span><span class="pill">${R.i + 1}/5</span>`) + `
   <div class="card" style="padding:12px">
     <div class="qmeta"><span>${SEC[cur.q.s].name} · ${esc(cur.q.t)}</span></div>
     <p class="qtext" style="font-size:16px;margin-bottom:6px">${esc(cur.q.q)}</p>
@@ -902,7 +961,14 @@ function renderParkour(){
     b.addEventListener("pointerdown", on); ["pointerup","pointercancel","lostpointercapture"].forEach(ev => b.addEventListener(ev, off));
     b.addEventListener("contextmenu", e => e.preventDefault());
   });
-  PK.start(document.getElementById("pkc-cv"), d => answerParkour(d), () => { R.coins++; S.coins++; const c = document.getElementById("pkc"); if (c) c.textContent = R.coins; sfx("coin"); });
+  PK.start(document.getElementById("pkc-cv"), d => answerParkour(d), () => { R.coins++; S.coins++; const c = document.getElementById("pkc"); if (c) c.textContent = R.coins; sfx("coin"); }, {dj:S.perks.dj, chase:R.chase, onCaught:caught});
+}
+function caught(){
+  R.hearts--; missFX(); sfx("bad");
+  const h = document.getElementById("pkh"); if (h) h.innerHTML = [0,1,2].map(i => heartSVG(i < R.hearts)).join("");
+  if (R.hearts <= 0) { PK.stop(); R.caughtOut = true; save(); sfx("lose"); MUSIC.play("home");
+    app.innerHTML = top("Caught!", "parkourMenu") + `<div class="card center" style="padding:24px"><div style="width:120px;margin:0 auto">${heroSVG()}</div><h2 style="font-size:30px;color:var(--bad)">The ghost got you</h2><p class="muted">You landed ${R.right} answer${R.right === 1 ? "" : "s"} before it caught you three times.</p><div class="reward"><span class="pill">${COIN}+${R.coins} collected</span></div><div class="stack"><button class="btn" data-act="pkGo">Try again</button><button class="btn ghost" data-go="parkourMenu">Parkour menu</button></div></div>`; enter(); }
+  else toast("Caught! " + R.hearts + " heart" + (R.hearts === 1 ? "" : "s") + " left");
 }
 function answerParkour(d){
   if (R.done) return; R.done = true;
@@ -919,6 +985,7 @@ function nextPk(){
     PK.stop();
     const nb = R.right > S.best.parkour; if (nb) S.best.parkour = R.right;
     if (R.right === 5) award("parkour");
+    if (R.chase) { const bonus = 10 * R.right; S.coins += bonus; R.coins += bonus; }
     save(); sfx("win"); MUSIC.play("victory"); confetti(R.right >= 4 ? 140 : 50);
     app.innerHTML = top("Run complete", "parkourMenu") + `<div class="card center" style="padding:24px"><div class="scorebig" style="font-size:50px">${R.right}/5</div><p style="font-weight:900;color:${nb ? "var(--gold)" : "var(--mute)"}">${nb ? "New best landing streak!" : "Best: " + S.best.parkour + "/5"}</p><div class="reward"><span class="pill">+${R.right * 12} XP</span><span class="pill">${COIN}+${R.coins} collected</span></div><div class="stack"><button class="btn" data-act="pkGo">Run again</button><button class="btn ghost" data-go="home">Home</button></div></div>`;
     return;
@@ -929,38 +996,55 @@ function nextPk(){
 /* Parkour engine: a 960-wide world seen through a 560-wide camera */
 const PK = (() => {
   const W = 960, G = 440, VW = 560, VH = 480, GRAV = .6, JV = -13.6, SPD = 4.4;
-  let cv, ctx, raf = 0, plats = [], spikes = [], coins = [], P, lock, tick = 0, flash = 0, camX = 0, onPick, onCoin, live = false, jPrev = false, acc = 0, last = 0, dust = [];
+  let cv, ctx, raf = 0, plats = [], spikes = [], coins = [], springs = [], saws = [], P, lock, tick = 0, flash = 0, camX = 0, onPick, onCoin, live = false, jPrev = false, acc = 0, last = 0, dust = [], opt = {}, chaser = null, running = false;
   const keys = {L:false, R:false, J:false};
   const rnd = (a, b) => a + Math.random() * (b - a);
   const sky = []; for (let x = 0; x < W;) { const w = rnd(40, 90); sky.push({x, w, h:rnd(60, 190)}); x += w + rnd(2, 10); }
   const sky2 = []; for (let x = -20; x < W;) { const w = rnd(60, 120); sky2.push({x, w, h:rnd(30, 110)}); x += w + rnd(0, 6); }
   function build(){
-    plats = []; spikes = []; coins = []; dust = [];
-    const xs = [215, 430, 645, 860], pats = shuffle(["stairs","stairs","lift","glide"]);
+    plats = []; spikes = []; coins = []; dust = []; springs = []; saws = [];
+    const xs = [215, 430, 645, 860], pats = shuffle(["stairs","spring","lift","glide"]);
     xs.forEach((cx, i) => {
       const ay = Math.round(rnd(192, 222)), aw = 94;
       plats.push({k:"ans", i, x:cx - aw / 2, y:ay, w:aw, h:16});
       const p = pats[i];
-      if (p === "stairs") { const a = {k:"st", x:cx - 158 + rnd(-6, 6), y:368, w:56, h:14}, b = {k:"st", x:cx - 100 + rnd(-6, 6), y:ay + 78, w:52, h:14}; plats.push(a, b); coins.push({x:a.x + 28, y:a.y - 24}, {x:b.x + 26, y:b.y - 24}); }
+      if (p === "stairs") { const a = {k:"st", x:cx - 158 + rnd(-6, 6), y:368, w:56, h:14}, b = {k:"st", x:cx - 100 + rnd(-6, 6), y:ay + 78, w:52, h:14, crumble:true}; plats.push(a, b); coins.push({x:a.x + 28, y:a.y - 24}, {x:b.x + 26, y:b.y - 24}); }
+      else if (p === "spring") { springs.push({x:cx - 104, w:40, t:0}); coins.push({x:cx - 84, y:300}); }
       else if (p === "lift") plats.push({k:"st", x:cx - 114, y:400, w:56, h:14, mv:{ax:"y", a:402, b:ay + 62, sp:.022, ph:rnd(0, 6)}});
       else { const a = {k:"st", x:cx - 176, y:386, w:48, h:14}; plats.push(a, {k:"st", x:cx - 140, y:ay + 104, w:52, h:14, mv:{ax:"x", a:cx - 150, b:cx - 96, sp:.03, ph:rnd(0, 6)}}); coins.push({x:a.x + 24, y:a.y - 24}); }
     });
-    plats.forEach(p => { p.px = p.x; p.py = p.y; });
-    [322, 537, 752].sort(() => Math.random() - .5).slice(0, 2).forEach(c => spikes.push({x:c + rnd(-18, 18) - 18, w:36}));
+    plats.forEach(p => { p.px = p.x; p.py = p.y; p.y0 = p.y; });
+    const gaps = shuffle([322, 537, 752]);
+    spikes.push({x:gaps[0] + rnd(-18, 18) - 18, w:36});
+    saws.push({a:gaps[1] - 48, b:gaps[1] + 48, sp:.018 + Math.random() * .01, ph:rnd(0, 6), r:15, x:gaps[1]});
+    if (!opt.chase) spikes.push({x:gaps[2] + rnd(-18, 18) - 18, w:36});
     [110, 330, 545, 760].forEach(x => coins.push({x:x + rnd(-20, 20), y:G - 40}));
     spawn(); lock = {i:-1, t:0}; camX = 0;
   }
-  function spawn(){ P = {x:22, y:G - 30, w:18, h:30, vx:0, vy:0, on:null, face:1, coy:0, buf:0, run:0}; }
+  function spawn(){ P = {x:22, y:G - 30, w:18, h:30, vx:0, vy:0, on:null, face:1, coy:0, buf:0, run:0, dj:false}; if (opt.chase) chaser = {x:-140, y:G - 60, wait:chaser ? 150 : 300}; }
+  function die(){ flash = 14; sfx("bad"); spawn(); }
   function step(){
     tick++;
-    for (const p of plats) { p.px = p.x; p.py = p.y; if (p.mv) { const m = p.mv, f = .5 - .5 * Math.cos(tick * m.sp + m.ph), v = m.a + (m.b - m.a) * f; if (m.ax === "y") p.y = v; else p.x = v; } }
+    for (const p of plats) {
+      p.px = p.x; p.py = p.y;
+      if (p.mv) { const m = p.mv, f = .5 - .5 * Math.cos(tick * m.sp + m.ph), v = m.a + (m.b - m.a) * f; if (m.ax === "y") p.y = v; else p.x = v; }
+      if (p.crumble) {
+        if (p.falling) { p.vf = (p.vf || 0) + .5; p.y += p.vf; if (p.y > G + 80) { p.falling = false; p.gone = true; p.rt = 170; } }
+        else if (p.gone) { if (--p.rt <= 0) { p.gone = false; p.y = p.py = p.y0; p.ct = 0; p.vf = 0; } }
+        else if (p.ct > 0 && !(P && P.on === p)) p.ct = Math.max(0, p.ct - 1 / 120);
+      }
+    }
+    for (const w of saws) w.x = w.a + (w.b - w.a) * (.5 - .5 * Math.cos(tick * w.sp + w.ph));
+    for (const sp of springs) if (sp.t > 0) sp.t--;
     if (!live) return;
-    if (P.on && P.on !== "floor") { P.x += P.on.x - P.on.px; P.y += P.on.y - P.on.py; }
+    if (P.on && P.on !== "floor" && !P.on.falling) { P.x += P.on.x - P.on.px; P.y += P.on.y - P.on.py; }
+    if (P.on && P.on.crumble && !P.on.falling) { P.on.ct = (P.on.ct || 0) + 1 / 60; if (P.on.ct > .5) { P.on.falling = true; sfx("ko"); } }
     const dir = (keys.R ? 1 : 0) - (keys.L ? 1 : 0);
     P.vx += (dir * SPD - P.vx) * (P.on ? .35 : .2); if (dir) P.face = dir;
     if (keys.J && !jPrev) P.buf = 7; if (P.buf > 0) P.buf--;
     if (P.on) P.coy = 7; else if (P.coy > 0) P.coy--;
     if (P.buf > 0 && P.coy > 0) { P.vy = JV; P.buf = 0; P.coy = 0; P.on = null; sfx("jump"); }
+    else if (opt.dj && keys.J && !jPrev && !P.on && P.coy <= 0 && !P.dj) { P.vy = JV * .92; P.dj = true; P.buf = 0; sfx("jump"); for (let i = 0; i < 8; i++) dust.push({x:P.x + P.w / 2, y:P.y + P.h, vx:rnd(-2.5, 2.5), vy:rnd(.5, 2), l:16}); }
     if (!keys.J && P.vy < -5) P.vy = -5;
     jPrev = keys.J;
     P.vy = Math.min(P.vy + GRAV, 15);
@@ -968,11 +1052,18 @@ const PK = (() => {
     const pb = P.y + P.h; P.y += P.vy; const nb = P.y + P.h;
     const was = P.on; P.on = null;
     if (nb >= G) { P.y = G - P.h; P.vy = 0; P.on = "floor"; }
-    if (P.vy >= 0) for (const p of plats) { if (P.x + P.w > p.x + 2 && P.x < p.x + p.w - 2 && pb <= Math.max(p.y, p.py) + 2 && nb >= p.y) { P.y = p.y - P.h; P.vy = 0; P.on = p; break; } }
+    if (P.vy >= 0) for (const p of plats) { if (p.gone || p.falling) continue; if (P.x + P.w > p.x + 2 && P.x < p.x + p.w - 2 && pb <= Math.max(p.y, p.py) + 2 && nb >= p.y) { P.y = p.y - P.h; P.vy = 0; P.on = p; break; } }
+    if (P.on) P.dj = false;
+    if (P.on === "floor") for (const sp of springs) if (P.x + P.w > sp.x + 2 && P.x < sp.x + sp.w - 2) { P.vy = -18.2; P.on = null; P.coy = 0; sp.t = 14; sfx("charge"); break; }
+    for (const w of saws) { const dx = P.x + P.w / 2 - w.x, dy = P.y + P.h / 2 - (G - w.r); if (dx * dx + dy * dy < (w.r + 10) ** 2) { die(); return; } }
+    if (chaser) {
+      if (chaser.wait > 0) chaser.wait--;
+      else { const dx = P.x - chaser.x, dy = P.y - chaser.y, d = Math.hypot(dx, dy) || 1, v = 1.75 + Math.min(1, tick / 3000); chaser.x += dx / d * v; chaser.y += dy / d * v * .8; if (d < 22) { flash = 14; opt.onCaught && opt.onCaught(); spawn(); return; } }
+    }
     if (P.on && !was) for (let i = 0; i < 6; i++) dust.push({x:P.x + P.w / 2, y:P.y + P.h, vx:rnd(-1.6, 1.6), vy:rnd(-1.4, -.2), l:18});
     if (P.on && Math.abs(P.vx) > .5) P.run += .32;
     for (const c of coins) if (!c.got && Math.abs(P.x + P.w / 2 - c.x) < 16 && Math.abs(P.y + P.h / 2 - c.y) < 22) { c.got = true; onCoin && onCoin(); }
-    if (P.on === "floor") for (const s of spikes) if (P.x + P.w > s.x + 6 && P.x < s.x + s.w - 6) { flash = 14; spawn(); sfx("bad"); break; }
+    if (P.on === "floor") for (const s of spikes) if (P.x + P.w > s.x + 6 && P.x < s.x + s.w - 6) { die(); break; }
     if (P.on && P.on.k === "ans") { if (lock.i !== P.on.i) lock = {i:P.on.i, t:0}; lock.t += 1 / 60; if (lock.t >= .85) { live = false; keys.L = keys.R = keys.J = false; onPick && onPick(lock.i); } }
     else lock = {i:-1, t:0};
   }
@@ -991,6 +1082,8 @@ const PK = (() => {
     ctx.fillStyle = "#fff"; ctx.font = "800 13px ui-rounded,system-ui,sans-serif"; ctx.fillText("START →", 8, G + 30);
     for (const c of coins) if (!c.got) { const b = Math.sin(tick * .1 + c.x) * 3; ctx.fillStyle = "#ffc845"; ctx.beginPath(); ctx.arc(c.x, c.y + b, 8, 0, 7); ctx.fill(); ctx.strokeStyle = "#9a7410"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#fff6"; ctx.fillRect(c.x - 2, c.y + b - 5, 3, 7); }
     for (const p of plats) {
+      if (p.k === "st" && p.gone) continue;
+      if (p.k === "st" && p.crumble) { const sh = p.ct > .15 && !p.falling ? Math.sin(tick * 1.7) * 2 : 0; ctx.save(); ctx.translate(sh, 0); ctx.fillStyle = "#8a7a6a"; ctx.fillRect(p.x, p.y, p.w, p.h); ctx.fillStyle = "#b8a893"; ctx.fillRect(p.x, p.y, p.w, 4); ctx.strokeStyle = "#4a3a2a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p.x + 12, p.y + 2); ctx.lineTo(p.x + 18, p.y + 9); ctx.lineTo(p.x + 14, p.y + 14); ctx.moveTo(p.x + 34, p.y + 3); ctx.lineTo(p.x + 30, p.y + 10); ctx.lineTo(p.x + 38, p.y + 14); ctx.stroke(); ctx.restore(); continue; }
       if (p.k === "st") { ctx.fillStyle = "#9c4532"; ctx.fillRect(p.x, p.y, p.w, p.h); ctx.fillStyle = "#d9734f"; ctx.fillRect(p.x, p.y, p.w, 4); ctx.fillStyle = "#7d3426"; for (let x = p.x + 10; x < p.x + p.w; x += 14) ctx.fillRect(x, p.y + 6, 2, p.h - 6); if (p.mv) { ctx.fillStyle = "#ffe2a8"; ctx.fillRect(p.x + p.w / 2 - 6, p.y + p.h, 12, 3); } }
       else {
         const sel = lock.i === p.i;
@@ -1004,6 +1097,9 @@ const PK = (() => {
       }
     }
     for (const d of dust) { d.x += d.vx; d.y += d.vy; d.l--; ctx.fillStyle = `rgba(255,240,220,${d.l / 18})`; ctx.fillRect(d.x, d.y, 3, 3); } dust = dust.filter(d => d.l > 0);
+    for (const sp of springs) { const c = sp.t > 0 ? 6 : 0, cx = sp.x + sp.w / 2; ctx.strokeStyle = "#c9d6d8"; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < 4; i++) { const y = G - 4 - i * (4 - c / 2 + 2); ctx.moveTo(cx - 12, y); ctx.lineTo(cx + 12, y - 3); } ctx.stroke(); ctx.fillStyle = "#ff6b4a"; ctx.fillRect(sp.x, G - 22 + c * 0 - (sp.t > 0 ? 8 : 0), sp.w, 6); ctx.fillStyle = "#fff"; ctx.font = "900 10px ui-rounded,system-ui"; ctx.textAlign = "center"; ctx.fillText("▲", cx, G - 26 - (sp.t > 0 ? 8 : 0)); ctx.textAlign = "start"; }
+    for (const w of saws) { const cy = G - w.r; ctx.save(); ctx.translate(w.x, cy); ctx.rotate(tick * .3); ctx.fillStyle = "#c9d6d8"; ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = i % 2 ? w.r : w.r + 6; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.fillStyle = "#5a6668"; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill(); ctx.restore(); }
+    if (chaser && chaser.wait <= 0) { const bob = Math.sin(tick * .15) * 4; ctx.save(); ctx.translate(chaser.x + 9, chaser.y + 12 + bob); ctx.fillStyle = "#6b3fbf"; ctx.beginPath(); ctx.arc(0, 0, 20, Math.PI, 0); ctx.lineTo(20, 18); for (let i = 0; i < 4; i++) ctx.lineTo(15 - i * 10, i % 2 ? 18 : 10); ctx.lineTo(-20, 18); ctx.closePath(); ctx.fill(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-7, -2, 6, 0, 7); ctx.arc(7, -2, 6, 0, 7); ctx.fill(); ctx.fillStyle = "#ff3b30"; ctx.beginPath(); ctx.arc(-6 + Math.sign(P.x - chaser.x) * 2, -2, 3, 0, 7); ctx.arc(8 + Math.sign(P.x - chaser.x) * 2, -2, 3, 0, 7); ctx.fill(); ctx.restore(); }
     runner();
     if (lock.i >= 0 && live) { ctx.fillStyle = "#2b1c24"; ctx.font = "800 14px ui-rounded,system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillText("Locking in " + LET[lock.i] + "...", P.x + P.w / 2, P.y - 14); ctx.textAlign = "start"; }
     ctx.restore();
@@ -1014,6 +1110,8 @@ const PK = (() => {
     ctx.fillStyle = "#2b1c24cc";
     if (rightOff) { const t = rightOff + " ›"; const w = ctx.measureText(t).width + 16; ctx.fillRect(VW - w - 6, 8, w, 26); ctx.fillStyle = "#fff"; ctx.fillText(t, VW - w + 2, 26); ctx.fillStyle = "#2b1c24cc"; }
     if (leftOff) { const t = "‹ " + leftOff; const w = ctx.measureText(t).width + 16; ctx.fillRect(6, 8, w, 26); ctx.fillStyle = "#fff"; ctx.fillText(t, 14, 26); }
+    if (chaser && chaser.wait <= 0 && chaser.x + 30 < camX) { ctx.fillStyle = "#6b3fbfdd"; ctx.fillRect(6, VH - 40, 104, 28); ctx.fillStyle = "#fff"; ctx.font = "900 14px ui-rounded,system-ui"; ctx.fillText("‹ It's coming!", 12, VH - 21); }
+    else if (chaser && chaser.wait > 0) { ctx.fillStyle = "#2b1c24cc"; ctx.fillRect(VW / 2 - 70, 44, 140, 26); ctx.fillStyle = "#fff"; ctx.font = "900 14px ui-rounded,system-ui"; ctx.textAlign = "center"; ctx.fillText("Chaser in " + Math.ceil(chaser.wait / 60) + "...", VW / 2, 62); ctx.textAlign = "start"; }
     if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash / 20})`; ctx.fillRect(0, 0, VW, VH); flash--; }
   }
   function runner(){
@@ -1034,16 +1132,17 @@ const PK = (() => {
   function loop(t){
     acc += Math.min(100, t - last); last = t;
     while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; }
+    if (!running) return;
     if (ctx) draw();
     raf = requestAnimationFrame(loop);
   }
-  function start(canvas, pick, coin){
+  function start(canvas, pick, coin, o = {}){
     stop(); cv = canvas; ctx = cv.getContext("2d");
     const d = Math.min(2, window.devicePixelRatio || 1); cv.width = VW * d; cv.height = VH * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-    onPick = pick; onCoin = coin; keys.L = keys.R = keys.J = false; jPrev = false; build(); live = true; last = performance.now(); acc = 0;
+    opt = o; chaser = null; onPick = pick; onCoin = coin; keys.L = keys.R = keys.J = false; jPrev = false; build(); live = true; running = true; last = performance.now(); acc = 0;
     raf = requestAnimationFrame(loop);
   }
-  function stop(){ cancelAnimationFrame(raf); raf = 0; live = false; ctx = null; }
+  function stop(){ cancelAnimationFrame(raf); raf = 0; live = false; running = false; ctx = null; }
   return {start, stop, keys};
 })();
 const KM = {ArrowLeft:"L", a:"L", A:"L", ArrowRight:"R", d:"R", D:"R", ArrowUp:"J", w:"J", W:"J", " ":"J"};
@@ -1112,6 +1211,10 @@ function onClick(e){
   if (ds.stage) { sfx("tap"); const [s, st] = ds.stage.split("|"); return startStage(s, +st); }
   if (ds.ans != null) { const d = +ds.ans; if (R?.kind === "camp") answerCamp(d); else if (R?.kind === "rapid") answerRapid(d); else if (R?.kind === "review") answerReview(d); else if (R?.kind === "quiz") answerQuiz(d); else if (R?.kind === "dx") answerDx(d); return; }
   if (ds.hunt) { sfx("tap"); return startHunt(ds.hunt); }
+  if (ds.mapnode) { const [s, i] = ds.mapnode.split("|"); return walkTo(s, +i); }
+  if (ds.pkmode) { pkChase = ds.pkmode === "chase"; sfx("tap"); return go("parkourMenu"); }
+  if (ds.csec) { codexSec = ds.csec; sfx("tap"); return go("codex"); }
+  if (ds.card) { flipped[ds.card] = !flipped[ds.card]; b.classList.toggle("flip"); sfx("tap"); return; }
   if (ds.match != null) { sfx("tap"); return startMatch(+ds.match); }
   if (ds.ml != null) return pickMatch("L", +ds.ml, b);
   if (ds.mr != null) return pickMatch("R", +ds.mr, b);
@@ -1126,6 +1229,11 @@ function onClick(e){
     case "closesheet": if (R && R.kind === "camp") R.t0 = performance.now(); return closeSheet();
     case "special": return useSpecial();
     case "rushGo": sfx("tap"); return startRush();
+    case "buyDJ": if (S.coins < 150) { sfx("bad"); return toast("Need " + (150 - S.coins) + " more coins"); } S.coins -= 150; S.perks.dj = true; save(); sfx("coin"); confetti(80); toast("Double jump unlocked!"); return go("parkourMenu");
+    case "study": sfx("tap"); return study();
+    case "studyFlip": R.flip = !R.flip; b.classList.toggle("flip"); sfx("tap"); return;
+    case "studyPrev": if (R.i > 0) { R.i--; R.flip = false; renderStudy(); } return;
+    case "studyNext": if (R.i + 1 >= R.list.length) return go("codex"); R.i++; R.flip = false; renderStudy(); return;
     case "dailyGo": sfx("tap"); return startDaily();
     case "nextQuiz": return nextQuiz();
     case "dxGo": sfx("tap"); return startDx();
