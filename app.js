@@ -32,6 +32,7 @@ const nStages = s => SEC[s].stages.length;
 const KEY = "mcatquest.v1";
 const DEF = {name:"Michael",xp:0,coins:0,color:"teal",hat:"band",skin:0,owned:{colors:["teal"],hats:["none","band"]},stages:{},stats:{},seen:{},missed:[],best:{rapid:0,parkour:0},badges:[],sound:true,music:true,streak:{last:"",days:0},maxCombo:0,reviewCleared:0,items:{fifty:1,hint:1,shield:1,potion:1}};
 let S = load();
+S.best = Object.assign({rapid:0, parkour:0, rush:0, dx:0, hunt:{}, match:{}}, S.best); S.daily = S.daily || {};
 function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return Object.assign(JSON.parse(JSON.stringify(DEF)), d); } catch(e){} return JSON.parse(JSON.stringify(DEF)); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
@@ -54,7 +55,12 @@ const BADGES = [
   {id:"review",n:"Weak Spot Slayer",d:"Fix 10 missed questions",c:"#3ddc84"},
   {id:"streak3",n:"Habit Forming",d:"Play 3 days in a row",c:"#ff6b4a"},
   {id:"lvl5",n:"Ward Runner",d:"Reach level 5",c:"#b48cff"},
-  {id:"all",n:"MCAT Legend",d:"Clear all four worlds",c:"#ffc845"}
+  {id:"all",n:"MCAT Legend",d:"Clear all four worlds",c:"#ffc845"},
+  {id:"daily",n:"Daily Devotee",d:"Finish 5 Daily Challenges",c:"#4fb3ff"},
+  {id:"rush",n:"Boss Slayer",d:"Clear Boss Rush",c:"#ff5a5f"},
+  {id:"detective",n:"Master Diagnostician",d:"Score 1000+ in Diagnose the Patient",c:"#3ddc84"},
+  {id:"hunter",n:"Treasure Hunter",d:"Find all 9 gems in a passage",c:"#ffc845"},
+  {id:"matcher",n:"Quick Matcher",d:"Finish Match Blitz with 25+ seconds left",c:"#b48cff"}
 ];
 const COLORS = {teal:["#1fa39a",0],coral:["#ff6b4a",50],gold:["#f2b632",80],violet:["#8a63e8",100],sky:["#3f9fe8",120],night:["#2b3445",150]};
 const HATS = {none:["No hat",0],band:["Headband",0],cap:["Surgical cap",60],beret:["Beret",90],steth:["Stethoscope",120],crown:["Crown",250]};
@@ -158,6 +164,13 @@ const ICON = {
   rapid:`<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="15" fill="#ffc845" stroke="#7a5a00" stroke-width="3"/><path d="M20 22 L20 12 M20 22 L27 26" stroke="#7a5a00" stroke-width="3" stroke-linecap="round"/><rect x="16" y="2" width="8" height="5" rx="2" fill="#7a5a00"/></svg>`,
   parkour:`<svg viewBox="0 0 40 40"><rect x="2" y="26" width="14" height="12" fill="#145a68"/><rect x="24" y="18" width="14" height="20" fill="#145a68"/><circle cx="18" cy="8" r="4" fill="#fff"/><path d="M18 12 L16 20 L10 24 M16 20 L22 22 M17 15 L24 12 M17 15 L11 13" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`,
   review:`<svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="11" fill="none" stroke="#fff" stroke-width="4"/><path d="M25 25 L36 36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M12 17 L16 21 L23 13" stroke="#3ddc84" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+  daily:`<svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="27" rx="5" fill="#fff"/><rect x="5" y="8" width="30" height="9" rx="4" fill="#4fb3ff"/><rect x="11" y="4" width="4" height="9" rx="2" fill="#1b3550"/><rect x="25" y="4" width="4" height="9" rx="2" fill="#1b3550"/><path d="M13 26 L18 30 L27 21" stroke="#3ddc84" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+  rush:`<svg viewBox="0 0 40 40"><path d="M6 30 L8 12 L15 20 L20 8 L25 20 L32 12 L34 30 Z" fill="#ffc845" stroke="#7a5a00" stroke-width="2"/><rect x="6" y="30" width="28" height="5" rx="2" fill="#ff5a5f"/></svg>`,
+  dx:`<svg viewBox="0 0 40 40"><rect x="8" y="5" width="24" height="31" rx="4" fill="#fff"/><rect x="14" y="2" width="12" height="7" rx="3" fill="#7c8b8d"/><path d="M11 22 H16 L18 16 L22 28 L24 22 H29" stroke="#ff5a5f" stroke-width="2.6" fill="none" stroke-linejoin="round"/></svg>`,
+  hunt:`<svg viewBox="0 0 40 40"><rect x="6" y="16" width="28" height="18" rx="3" fill="#b5651d" stroke="#5a2f0a" stroke-width="2"/><path d="M6 18 Q20 4 34 18" fill="#d9822b" stroke="#5a2f0a" stroke-width="2"/><rect x="17" y="18" width="6" height="7" rx="1.5" fill="#ffc845"/><circle cx="30" cy="9" r="3" fill="#4fb3ff"/></svg>`,
+  match:`<svg viewBox="0 0 40 40"><rect x="4" y="8" width="16" height="22" rx="4" fill="#ffc845" transform="rotate(-10 12 19)"/><rect x="20" y="10" width="16" height="22" rx="4" fill="#b48cff" transform="rotate(10 28 21)"/><path d="M15 20 H25" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
+  chest:`<svg viewBox="0 0 64 56"><g class="lid"><path d="M6 24 Q32 0 58 24 Z" fill="#d9822b" stroke="#5a2f0a" stroke-width="3"/></g><rect x="6" y="24" width="52" height="28" rx="4" fill="#b5651d" stroke="#5a2f0a" stroke-width="3"/><rect x="6" y="32" width="52" height="5" fill="#8a4a12"/><rect x="27" y="26" width="10" height="12" rx="2" fill="#ffc845" stroke="#7a5a00" stroke-width="2"/><g class="gems"><circle cx="22" cy="20" r="5" fill="#4fb3ff"/><circle cx="32" cy="15" r="5" fill="#3ddc84"/><circle cx="42" cy="20" r="5" fill="#ff5a5f"/></g></svg>`,
+  patient:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#cfe9ff"/><circle cx="24" cy="19" r="8" fill="#f3cfa8"/><path d="M10 42 Q24 26 38 42" fill="#7fb8e6"/><rect x="20" y="30" width="8" height="2.5" fill="#fff"/><rect x="22.75" y="27.25" width="2.5" height="8" fill="#fff"/></svg>`,
   profile:`<svg viewBox="0 0 40 40"><path d="M20 3 L24 14 L36 14 L26 21 L30 33 L20 26 L10 33 L14 21 L4 14 L16 14Z" fill="#ffc845" stroke="#7a5a00" stroke-width="2"/></svg>`
 };
 
@@ -218,6 +231,14 @@ SCREENS.home = () => {
       ${enemySVG(s, 0, true)}
       <div class="wp">${d}/${nStages(s)} cleared · ★${worldStars(s)}</div>
     </button>`; }).join("")}</div>
+  <div class="sect">Challenges</div>
+  <div class="modes">
+    <button class="mode" data-go="daily"><div class="mi" style="background:#1d4f7a">${ICON.daily}</div><div><b>Daily Challenge</b><span>5 new questions every day. Keep your streak alive</span></div>${S.daily[dkey(new Date())] == null ? '<span class="badge">NEW</span>' : `<span class="pill">${S.daily[dkey(new Date())]}/5</span>`}</button>
+    <button class="mode" data-act="rushGo"><div class="mi" style="background:#5a1d22">${ICON.rush}</div><div><b>Boss Rush</b><span>All 4 bosses back to back, 5 hearts. Best: ${S.best.rush || 0}/4</span></div><span></span></button>
+    <button class="mode" data-go="dxMenu"><div class="mi" style="background:#145a34">${ICON.dx}</div><div><b>Diagnose the Patient</b><span>Clues arrive one by one. Call it early for big points</span></div><span></span></button>
+    <button class="mode" data-go="huntMenu"><div class="mi" style="background:#3a2a5a">${ICON.hunt}</div><div><b>CARS Treasure Hunt</b><span>Tap the sentence that proves the answer</span></div><span></span></button>
+    <button class="mode" data-go="matchMenu"><div class="mi" style="background:#4a3a0a">${ICON.match}</div><div><b>Match Blitz</b><span>Pair terms with meanings against the clock</span></div><span></span></button>
+  </div>
   <div class="sect">Arcade</div>
   <div class="modes">
     <button class="mode" data-go="rapidMenu"><div class="mi" style="background:#4a3a0a">${ICON.rapid}</div><div><b>Rapid Fire</b><span>60 seconds. Combos multiply your score. Best: ${S.best.rapid}</span></div><span></span></button>
@@ -250,16 +271,19 @@ function startStage(s, st){
   MUSIC.play(R.boss ? "boss" : s);
   if (s === "cars") openPassage(R.list[0].q.p, true);
 }
+const heartsRow = () => Array.from({length:R.maxH || 3}, (_, i) => heartSVG(i < R.hearts)).join("");
 function renderBattle(){
-  const W = SEC[R.s], cur = R.list[R.i], n = R.list.length, hp = n - R.correct;
-  app.innerHTML = top(esc(W.stages[R.st - 1]), "world:" + R.s, `<span class="pill">${R.i + 1}/${n}</span>`) + `
-  <div class="arena ${R.boss ? "boss" : ""} ${R.rage ? "rage" : ""}" id="arena" style="background:${W.grad}">
-    ${ambHTML(R.s)}
+  const cur = R.list[R.i], sec = R.rush ? cur.q.s : R.s, W = SEC[sec], seg = R.rush ? R.list.filter(x => x.q.s === sec) : R.list;
+  const n = R.list.length, hp = seg.length - seg.filter(x => x.ok).length, big = R.boss || R.rush;
+  const foeIdx = R.rush ? W.foes.length - 1 : R.st - 1;
+  app.innerHTML = top(R.rush ? `Boss Rush · ${ORDER.indexOf(sec) + 1}/4` : esc(W.stages[R.st - 1]), R.rush ? "home" : "world:" + R.s, `<span class="pill">${R.i + 1}/${n}</span>`) + `
+  <div class="arena ${big ? "boss" : ""} ${R.rage ? "rage" : ""}" id="arena" style="background:${W.grad}">
+    ${ambHTML(sec)}
     <div class="floor"></div>
-    <div class="hearts" id="hearts">${[0,1,2].map(i => heartSVG(i < R.hearts)).join("")}</div>
-    <div class="hpbox"><div class="ename">${esc(W.foes[R.st - 1])}${R.rage ? " · ENRAGED" : ""}</div><div class="hp"><i id="hpbar" style="width:${100 * hp / n}%"></i></div></div>
+    <div class="hearts" id="hearts">${heartsRow()}</div>
+    <div class="hpbox"><div class="ename">${esc(W.foes[foeIdx])}${R.rage ? " · ENRAGED" : ""}</div><div class="hp"><i id="hpbar" style="width:${100 * hp / seg.length}%"></i></div></div>
     <div class="hero-s ${R.shield ? "shielded" : ""}" id="heroS"><div class="idle">${heroSVG()}</div></div>
-    <div class="enemy-s ${R.rage ? "rage" : ""}" id="enemyS" data-s="${R.s}"><div class="idle">${enemySVG(R.s, R.st - 1, R.boss)}</div></div>
+    <div class="enemy-s ${R.rage ? "rage" : ""}" id="enemyS" data-s="${sec}"><div class="idle">${enemySVG(sec, foeIdx, big)}</div></div>
     <div class="combo" id="combo"></div>
   </div>
   <div class="itembar" id="itembar">${itemsHTML()}</div>
@@ -295,7 +319,7 @@ function useItem(k){
   if (k === "fifty") { if (R.gone.length >= 2) return toast("Already narrowed down"); removeWrong(2 - R.gone.length); R.used = true; sfx("tap"); }
   if (k === "hint") { const h = document.getElementById("hintbox"); if (h.innerHTML) return; h.innerHTML = `<div class="takeaway"><small>Hint</small>${esc(cur.q.k)}</div>`; R.used = true; sfx("tap"); }
   if (k === "shield") { if (R.shield) return toast("Shield already up"); R.shield = true; document.getElementById("heroS")?.classList.add("shielded"); sfx("shield"); }
-  if (k === "potion") { if (R.hearts >= 3) return toast("Hearts are already full"); R.hearts++; document.getElementById("hearts").innerHTML = [0,1,2].map(i => heartSVG(i < R.hearts)).join(""); anim("heroS", "healed"); sfx("heal"); }
+  if (k === "potion") { if (R.hearts >= (R.maxH || 3)) return toast("Hearts are already full"); R.hearts++; document.getElementById("hearts").innerHTML = heartsRow(); anim("heroS", "healed"); sfx("heal"); }
   S.items[k]--; save(); refreshItems();
 }
 function useSpecial(){
@@ -308,7 +332,7 @@ function useSpecial(){
 function anim(id, cls){ const el = document.getElementById(id); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 function answerCamp(d){
   if (R.done) return; R.done = true;
-  const cur = R.list[R.i], ok = cur.order[d] === cur.q.a;
+  const cur = R.list[R.i], ok = cur.order[d] === cur.q.a; cur.ok = ok;
   markOpts(cur, d);
   record(cur.q, ok, "camp");
   if (ok) {
@@ -323,8 +347,9 @@ function answerCamp(d){
     if (strike) beamFX();
     setTimeout(() => { anim("enemyS", "hit"); hitFX(crit, (80 + R.combo * 20 + (R.rage ? 50 : 0)) * (strike ? 2 : 1), label); }, 180);
     if (R.meter === 4 && !strike) setTimeout(() => toast("Special charged! Tap Diagnosis Strike"), 600);
-    if (R.boss && !R.rage && R.correct >= Math.ceil(R.list.length / 2) && R.correct < R.list.length) R.rageNext = true;
-    const hb = document.getElementById("hpbar"); if (hb) hb.style.width = 100 * (R.list.length - R.correct) / R.list.length + "%";
+    if (R.boss && !R.rush && !R.rage && R.correct >= Math.ceil(R.list.length / 2) && R.correct < R.list.length) R.rageNext = true;
+    const seg = R.rush ? R.list.filter(x => x.q.s === cur.q.s) : R.list;
+    const hb = document.getElementById("hpbar"); if (hb) hb.style.width = 100 * (seg.length - seg.filter(x => x.ok).length) / seg.length + "%";
     const c = document.getElementById("combo"); if (c) { c.textContent = R.combo > 1 ? `Combo x${R.combo}! +${gain} XP` : `+${gain} XP`; anim("combo", "show"); }
   } else {
     R.combo = 0;
@@ -335,7 +360,7 @@ function answerCamp(d){
       R.hearts--; sfx("bad");
       anim("enemyS", "lungeL"); setTimeout(() => { anim("heroS", "hurt"); anim("arena", "shake"); missFX(); }, 180);
     }
-    const h = document.getElementById("hearts"); if (h) h.innerHTML = [0,1,2].map(i => heartSVG(i < R.hearts)).join("");
+    const h = document.getElementById("hearts"); if (h) h.innerHTML = heartsRow();
   }
   R.special = false; save(); refreshItems();
   const last = R.i + 1 >= R.list.length, dead = R.hearts <= 0;
@@ -344,8 +369,18 @@ function answerCamp(d){
   setTimeout(() => ex.scrollIntoView({behavior:"smooth", block:"start"}), 750);
 }
 function nextCamp(){
+  if (R.busy) return;
   if (R.hearts <= 0) return endStage(false);
+  if (R.rush && R.i + 1 < R.list.length && R.list[R.i + 1].q.s !== R.list[R.i].q.s) {
+    R.busy = true; R.downs = (R.downs || 0) + 1; window.scrollTo({top:0, behavior:"smooth"});
+    anim("enemyS", "ko"); anim("heroS", "dance"); sfx("ko"); setTimeout(() => { sfx("win"); confetti(70); }, 350);
+    const ar = document.getElementById("arena"); if (ar) { const b = document.createElement("div"); b.className = "phase-banner strike"; b.textContent = `BOSS DOWN! ${R.downs}/4`; ar.appendChild(b); }
+    return setTimeout(() => { R.busy = false; advanceCamp(); }, 1500);
+  }
   if (R.i + 1 >= R.list.length) return endStage(true);
+  advanceCamp();
+}
+function advanceCamp(){
   R.i++; R.done = false;
   const pPrev = R.list[R.i - 1].q.p, pNow = R.list[R.i].q.p;
   renderBattle(); enter(); window.scrollTo(0, 0);
@@ -354,6 +389,7 @@ function nextCamp(){
 }
 function endStage(win){
   if (R.ending) return; R.ending = true;
+  if (R.rush) return endRush(win);
   const misses = R.list.length - R.correct, n = nStages(R.s);
   let stars = 0;
   if (win) {
@@ -397,7 +433,7 @@ function hitFX(crit, dmg, label){
   const ab = ar.getBoundingClientRect(), eb = en.getBoundingClientRect(), x = eb.left - ab.left + eb.width / 2, y = eb.top - ab.top + eb.height * .4;
   const f = document.createElement("div"); f.className = "flash"; ar.appendChild(f); setTimeout(() => f.remove(), 300);
   const d = document.createElement("div"); d.className = "dmg" + (crit ? " crit" : ""); d.textContent = (label ? label + " " : "") + "-" + dmg; d.style.left = x + "px"; d.style.top = (y - 20) + "px"; ar.appendChild(d); setTimeout(() => d.remove(), 950);
-  const cols = ["#fff", "#ffc845", "#ff6b4a", SEC[R.s].c];
+  const cols = ["#fff", "#ffc845", "#ff6b4a", SEC[R.list[R.i].q.s].c];
   for (let i = 0; i < (crit ? 22 : 12); i++) { const p = document.createElement("span"), a = Math.random() * Math.PI * 2, r = 40 + Math.random() * (crit ? 80 : 50); p.className = "spark"; p.style.cssText = `left:${x}px;top:${y}px;background:${cols[i % 4]};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px`; ar.appendChild(p); setTimeout(() => p.remove(), 650); }
   if (crit) anim("arena", "shake");
 }
@@ -427,6 +463,256 @@ function confetti(n = 120){
   const ps = Array.from({length:n}, () => ({x:w / 2 + (Math.random() - .5) * 80, y:h * .35, vx:(Math.random() - .5) * 14, vy:-6 - Math.random() * 10, r:Math.random() * 6, vr:(Math.random() - .5) * .4, s:5 + Math.random() * 6, c:cols[Math.random() * 6 | 0]}));
   let t = 0;
   (function f(){ x.clearRect(0, 0, w, h); for (const p of ps) { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); } if (++t < 130) requestAnimationFrame(f); else c.remove(); })();
+}
+
+/* ---------- Boss Rush ---------- */
+function startRush(){
+  clearTimers(); closeSheet(); screen = "battle";
+  const list = [];
+  ORDER.forEach(s => { const qs = QB.filter(q => q.s === s && q.st === nStages(s)); (s === "cars" ? qs : shuffle(qs.slice())).forEach(q => list.push(prep(q))); });
+  R = {kind:"camp", rush:true, s:"chem", st:0, list, i:0, hearts:5, maxH:5, combo:0, correct:0, xp:0, coins:0, done:false, boss:false, meter:0, shield:false, special:false, used:false, gone:[], t0:performance.now(), downs:0};
+  renderBattle(); enter(); MUSIC.play("boss");
+  if (list[0].q.p) openPassage(list[0].q.p, true);
+}
+function endRush(win){
+  const downs = win ? 4 : (R.downs || 0);
+  const nb = downs > (S.best.rush || 0); if (nb) S.best.rush = downs;
+  R.coins += 15 * downs + (win ? 100 : 0); R.xp += 40 * downs;
+  const loot = [];
+  if (win) { award("rush"); for (let i = 0; i < 2; i++) { const k = pickOne(Object.keys(ITEMS)); S.items[k] = (S.items[k] || 0) + 1; loot.push(ITEMS[k].n); } }
+  addXP(R.xp); S.coins += R.coins; save();
+  window.scrollTo({top:0, behavior:"smooth"});
+  if (win) { anim("enemyS", "ko"); anim("heroS", "dance"); sfx("ko"); setTimeout(() => { sfx("win"); confetti(240); }, 450); } else { anim("heroS", "ko"); sfx("lose"); }
+  MUSIC.play(win ? "victory" : "home");
+  setTimeout(() => openSheet(`<div class="center">
+    <div class="endart">${win ? heroSVG({hat:"crown"}) : heroSVG()}</div>
+    <h2 style="font-size:32px;color:${win ? "var(--gold)" : "var(--bad)"}">${win ? "Boss Rush cleared!" : "Rush over"}</h2>
+    <p class="muted" style="margin:6px 0 0">${win ? "All four bosses, one set of hearts. Legendary." : "You took down " + downs + " of 4 bosses."}</p>
+    <div class="bigstars">${[0,1,2,3].map(i => `<span style="color:${downs > i ? "var(--gold)" : "#335a5d"}">♛</span>`).join("")}</div>
+    <div class="reward"><span class="pill">${R.correct}/${R.list.length} correct</span><span class="pill">+${R.xp} XP</span><span class="pill">${COIN}+${R.coins}</span>${loot.map(l => `<span class="pill" style="color:var(--gold)">Loot: ${l}</span>`).join("")}${nb ? '<span class="pill" style="color:var(--gold)">New best!</span>' : ""}</div>
+    <div class="stack"><button class="btn" data-act="rushGo">${win ? "Rush again" : "Try again"}</button><button class="btn ghost" data-go="home">Home</button></div></div>`, () => go("home")), 1100);
+}
+
+/* ---------- Daily Challenge ---------- */
+const dkey = d => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+const hashStr = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+function seeded(a){ return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function dailyList(day){
+  const r = seeded(hashStr("mcatquest-" + day));
+  const pools = {}; ["chem","bio","psy"].forEach(s => { const p = QB.filter(q => q.s === s); for (let i = p.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0; [p[i], p[j]] = [p[j], p[i]]; } pools[s] = p; });
+  return ["chem","bio","psy","bio","chem"].map((s, i) => pools[s][i]);
+}
+function calendarHTML(){
+  const cells = []; for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = dkey(d), v = S.daily[k]; cells.push(`<div class="cal ${v == null ? "" : v === 5 ? "perfect" : "done"} ${i === 0 ? "today" : ""}"><span>${"SMTWTFS"[d.getDay()]}</span><b>${v == null ? d.getDate() : v + "/5"}</b></div>`); }
+  let streak = 0; for (let i = 0; i < 400; i++) { const d = new Date(); d.setDate(d.getDate() - i); if (S.daily[dkey(d)] != null) streak++; else if (i > 0) break; }
+  return `<div class="calgrid">${cells.join("")}</div><p class="small muted center" style="margin:8px 0 0">Daily streak: <b style="color:var(--gold)">${streak}</b> · Gold = perfect 5/5</p>`;
+}
+SCREENS.daily = () => {
+  const t = dkey(new Date()), done = S.daily[t];
+  app.innerHTML = top("Daily Challenge") + `
+  <div class="card center" style="padding:20px">
+    <div style="width:70px;margin:0 auto">${ICON.daily}</div>
+    <h2 style="font-size:28px;margin-top:8px">${done == null ? "Today's 5 questions" : "Done today: " + done + "/5"}</h2>
+    <p class="muted">${done == null ? "Same 5 questions all day, mixed from Chem/Phys, Bio/Biochem and Psych/Soc. Rewards: 5 coins and 10 XP per right answer, plus a free power-up for a perfect 5/5." : "Nice. A new challenge unlocks at midnight. You can replay today's set for practice (no rewards)."}</p>
+    <button class="btn" data-act="dailyGo" style="width:100%">${done == null ? "Start today's challenge" : "Practice today's set"}</button>
+  </div>
+  <div class="sect">Last 14 days</div>
+  <div class="card">${calendarHTML()}</div>`;
+};
+function startDaily(){
+  const t = dkey(new Date());
+  startQuiz({mode:"daily", title:"Daily Challenge", back:"daily", list:dailyList(t).map(prep), practice: S.daily[t] != null, onEnd: r => {
+    let extra = "";
+    if (!r.practice) {
+      S.daily[t] = r.right; S.coins += 5 * r.right; addXP(10 * r.right);
+      if (r.right === 5) { const k = pickOne(Object.keys(ITEMS)); S.items[k] = (S.items[k] || 0) + 1; extra = `<span class="pill" style="color:var(--gold)">Loot: ${ITEMS[k].n}</span>`; confetti(160); }
+      if (Object.keys(S.daily).length >= 5) award("daily");
+      save();
+    }
+    sfx("win"); MUSIC.play("victory");
+    app.innerHTML = top("Daily Challenge", "home") + `<div class="card center" style="padding:22px"><div class="scorebig" style="font-size:50px">${r.right}/5</div>
+      <p class="muted">${r.practice ? "Practice run, no rewards this time." : "Saved to your calendar."}</p>
+      ${r.practice ? "" : `<div class="reward"><span class="pill">+${10 * r.right} XP</span><span class="pill">${COIN}+${5 * r.right}</span>${extra}</div>`}
+      ${calendarHTML()}<div class="stack" style="margin-top:14px"><button class="btn ghost" data-go="home">Home</button></div></div>`;
+    enter();
+  }});
+}
+
+/* ---------- Generic quiz runner (used by Daily) ---------- */
+function startQuiz(o){ clearTimers(); closeSheet(); screen = "quiz"; R = Object.assign({kind:"quiz", i:0, right:0, done:false}, o); renderQuiz(); enter(); MUSIC.play("home"); }
+function renderQuiz(){
+  const cur = R.list[R.i];
+  app.innerHTML = top(R.title, R.back, `<span class="pill">${R.i + 1}/${R.list.length}</span>`) + `
+  <div class="card"><div class="qmeta"><span>${SEC[cur.q.s].name} · ${esc(cur.q.t)}</span><span>${R.right} right</span></div><p class="qtext">${esc(cur.q.q)}</p>${optsHTML(cur)}<div id="explain"></div></div>`;
+}
+function answerQuiz(d){
+  if (R.done) return; R.done = true;
+  const cur = R.list[R.i], ok = cur.order[d] === cur.q.a;
+  markOpts(cur, d); record(cur.q, ok, R.mode); sfx(ok ? "ok" : "bad"); if (ok) R.right++; else missFX();
+  const last = R.i + 1 >= R.list.length, ex = document.getElementById("explain");
+  ex.innerHTML = `<div class="explain">${explainHTML(cur.q, cur.order, d, ok)}<button class="btn" data-act="nextQuiz" style="width:100%">${last ? "See results" : "Next ›"}</button></div>`;
+  setTimeout(() => ex.scrollIntoView({behavior:"smooth", block:"start"}), 300);
+}
+function nextQuiz(){ if (R.i + 1 >= R.list.length) return R.onEnd(R); R.i++; R.done = false; renderQuiz(); enter(); window.scrollTo(0, 0); }
+
+/* ---------- Diagnose the Patient ---------- */
+const DXPTS = [300, 200, 120, 60];
+SCREENS.dxMenu = () => {
+  app.innerHTML = top("Diagnose the Patient") + `
+  <div class="card center" style="padding:20px">
+    <div style="width:78px;margin:0 auto">${ICON.dx}</div>
+    <h2 style="font-size:28px;margin-top:8px">Make the call</h2>
+    <p class="muted">Each patient starts with one clue. Diagnose early for big points (300), or reveal more clues to be safe: 200, 120, then 60. A wrong call scores 0. Five patients per shift.</p>
+    <p class="scorebig">Best shift: ${S.best.dx || 0}</p>
+    <button class="btn" data-act="dxGo" style="width:100%">Start my shift</button>
+  </div>`;
+};
+function startDx(){
+  clearTimers(); closeSheet(); screen = "dx";
+  R = {kind:"dx", cases:shuffle(CASES.slice()).slice(0, 5).map(c => ({c, cur:prep({q:c.t, o:c.o, a:0, w:c.w, k:c.k, s:"bio", t:"Diagnosis"})})), i:0, shown:1, score:0, solved:0, done:false};
+  renderDx(); enter(); MUSIC.play("cars");
+}
+function renderDx(){
+  const C = R.cases[R.i], c = C.c, pts = DXPTS[R.shown - 1];
+  app.innerHTML = top("Diagnose the Patient", "dxMenu", `<span class="pill">${R.score} pts</span>`) + `
+  <div class="patient">
+    <div class="pt-top"><div class="pt-ava">${ICON.patient}</div><div><div class="small muted" style="font-weight:800">Patient ${R.i + 1} of 5</div><h2 style="font-size:22px">${esc(c.t)}</h2></div></div>
+    <svg class="ecg" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 H60 L70 20 L76 6 L84 34 L90 20 H150 L160 20 L166 6 L174 34 L180 20 H240 L250 20 L256 6 L264 34 L270 20 H300" fill="none" stroke="#3ddc84" stroke-width="2.5"/></svg>
+    <ol class="clues">${c.c.map((t, i) => i < R.shown || R.done ? `<li class="${i === R.shown - 1 && !R.done ? "new" : ""}"><b>Clue ${i + 1}</b>${esc(t)}</li>` : `<li class="locked"><b>Clue ${i + 1}</b>Locked</li>`).join("")}</ol>
+    ${R.done ? "" : `<div class="row"><span class="pill" style="color:var(--gold)">Diagnose now: ${pts} pts</span><span class="sp"></span>${R.shown < 4 ? `<button class="btn ghost" data-act="dxClue" style="min-height:44px;padding:8px 14px;font-size:15px">Reveal clue ${R.shown + 1} (${DXPTS[R.shown]})</button>` : ""}</div>`}
+  </div>
+  <div class="card" style="margin-top:12px"><p class="qtext" style="font-size:16px">What is the most likely diagnosis?</p>${optsHTML(C.cur)}<div id="explain"></div></div>`;
+}
+function dxClue(){ if (R.done || R.shown >= 4) return; R.shown++; sfx("tap"); renderDx(); }
+function answerDx(d){
+  if (R.done) return; R.done = true;
+  const C = R.cases[R.i], ok = C.cur.order[d] === 0, pts = ok ? DXPTS[R.shown - 1] : 0;
+  R.score += pts; if (ok) R.solved++;
+  sfx(ok ? (R.shown === 1 ? "crit" : "ok") : "bad"); if (!ok) missFX(); else if (R.shown === 1) confetti(60);
+  renderDx(); markOpts(C.cur, d);
+  const ex = document.getElementById("explain");
+  ex.innerHTML = `<div class="explain">${ok ? `<div class="pill" style="color:var(--gold);margin-bottom:6px">+${pts} points${R.shown === 1 ? " · First-clue diagnosis!" : ""}</div>` : ""}${explainHTML(C.cur.q, C.cur.order, d, ok)}<button class="btn" data-act="nextDx" style="width:100%">${R.i + 1 >= R.cases.length ? "End shift" : "Next patient ›"}</button></div>`;
+  setTimeout(() => ex.scrollIntoView({behavior:"smooth", block:"start"}), 300);
+}
+function nextDx(){
+  if (R.i + 1 < R.cases.length) { R.i++; R.shown = 1; R.done = false; renderDx(); enter(); window.scrollTo(0, 0); return; }
+  const nb = R.score > (S.best.dx || 0); if (nb) S.best.dx = R.score;
+  if (R.score >= 1000) award("detective");
+  const xp = Math.round(R.score / 10), coins = Math.round(R.score / 40); addXP(xp); S.coins += coins; save();
+  sfx("win"); MUSIC.play("victory"); if (nb) confetti(150);
+  app.innerHTML = top("Shift over", "dxMenu") + `<div class="card center" style="padding:24px"><div class="scorebig" style="font-size:50px">${R.score}</div><p style="font-weight:900;color:${nb ? "var(--gold)" : "var(--mute)"}">${nb ? "New best shift!" : "Best: " + S.best.dx}</p><div class="reward"><span class="pill">${R.solved}/5 diagnosed</span><span class="pill">+${xp} XP</span><span class="pill">${COIN}+${coins}</span></div><div class="stack"><button class="btn" data-act="dxGo">Another shift</button><button class="btn ghost" data-go="home">Home</button></div></div>`;
+  enter();
+}
+
+/* ---------- CARS Treasure Hunt ---------- */
+const sentences = t => t.match(/[^.!?]+[.!?]+["”']?(?:\s+|$)/g) || [t];
+SCREENS.huntMenu = () => {
+  const ids = [...new Set(HUNTS.map(h => h.p))];
+  app.innerHTML = top("CARS Treasure Hunt") + `
+  <div class="card center" style="padding:20px">
+    <div style="width:78px;margin:0 auto">${ICON.hunt}</div>
+    <h2 style="font-size:28px;margin-top:8px">Find the proof</h2>
+    <p class="muted">Each clue asks for evidence. Tap the sentence in the passage that proves it. First try earns 3 gems, second try 1. This trains the core CARS skill: going back to the text.</p>
+  </div>
+  <div class="sect">Pick a passage</div>
+  <div class="stack">${ids.map(id => `<button class="mode" data-hunt="${id}"><div class="mi" style="background:#1d4f7a">${ICON.hunt}</div><div><b>${esc(PASS[id].title)}</b><span>${esc(PASS[id].kind)} · 3 clues</span></div><span class="pill" style="color:var(--gold)">${S.best.hunt[id] || 0}/9</span></button>`).join("")}</div>`;
+};
+function startHunt(p){
+  clearTimers(); closeSheet(); screen = "hunt";
+  R = {kind:"hunt", p, list:HUNTS.filter(h => h.p === p), i:0, tries:0, gems:0, done:false};
+  renderHunt(); enter(); MUSIC.play("cars");
+}
+function renderHunt(){
+  const h = R.list[R.i], P = PASS[R.p];
+  app.innerHTML = top("Treasure Hunt", "huntMenu", `<span class="pill" style="color:var(--gold)">${R.gems} gem${R.gems === 1 ? "" : "s"}</span>`) + `
+  <div class="huntq"><div class="chest" id="chest">${ICON.chest}</div><div><div class="small" style="color:var(--gold);font-weight:900">Clue ${R.i + 1} of ${R.list.length} · ${R.tries === 0 ? "3 gems" : R.tries === 1 ? "1 gem" : "0 gems"}</div><b>${esc(h.q)}</b></div></div>
+  <div class="card passage hunt"><h3 style="font-size:20px;margin-bottom:10px">${esc(P.title)}</h3>${P.paras.map((t, pi) => `<p><span>${pi + 1}</span>${sentences(t).map((x, si) => `<em data-sent="${pi}-${si}">${esc(x)}</em>`).join("")}</p>`).join("")}</div>`;
+}
+function tapSentence(el){
+  if (!R || R.kind !== "hunt" || R.done) return;
+  const h = R.list[R.i], ok = h.a.some(a => el.textContent.includes(a));
+  if (ok) {
+    const g = [3, 1][R.tries] || 0; R.gems += g; R.done = true; el.classList.add("found"); anim("chest", "open"); sfx(g === 3 ? "crit" : "coin");
+    setTimeout(() => huntSheet(true, g), 600);
+  } else {
+    R.tries++; el.classList.remove("nope"); void el.offsetWidth; el.classList.add("nope"); sfx("bad");
+    if (R.tries >= 3) { R.done = true; document.querySelectorAll("[data-sent]").forEach(x => { if (h.a.some(a => x.textContent.includes(a))) { x.classList.add("reveal"); x.scrollIntoView({behavior:"smooth", block:"center"}); } }); setTimeout(() => huntSheet(false, 0), 1200); }
+    else { const t = document.querySelector(".huntq .small"); if (t) t.textContent = `Clue ${R.i + 1} of ${R.list.length} · ${R.tries === 1 ? "1 gem" : "0 gems"} · try again`; }
+  }
+}
+function huntSheet(ok, g){
+  const h = R.list[R.i], last = R.i + 1 >= R.list.length;
+  openSheet(`<div class="verdict ${ok ? "ok" : "bad"}">${ok ? (g === 3 ? "Treasure found! +3 gems" : g ? "Found it! +1 gem" : "Found it!") : "Here's the proof"}</div>
+  <div class="takeaway"><small>Why this sentence</small>${esc(h.why)}</div>
+  <button class="btn" data-act="nextHunt" style="width:100%">${last ? "Finish hunt" : "Next clue ›"}</button>`);
+}
+function nextHunt(){
+  closeSheet();
+  if (R.i + 1 < R.list.length) { R.i++; R.tries = 0; R.done = false; renderHunt(); enter(); window.scrollTo(0, 0); return; }
+  const max = R.list.length * 3, nb = R.gems > (S.best.hunt[R.p] || 0); if (nb) S.best.hunt[R.p] = R.gems;
+  if (R.gems === max) award("hunter");
+  addXP(R.gems * 10); S.coins += R.gems * 3; save(); sfx("win"); MUSIC.play("victory"); if (R.gems >= max - 1) confetti(120);
+  app.innerHTML = top("Hunt complete", "huntMenu") + `<div class="card center" style="padding:24px"><div style="width:90px;margin:0 auto">${ICON.chest}</div><div class="scorebig" style="font-size:46px">${R.gems}/${max} gems</div><div class="reward"><span class="pill">+${R.gems * 10} XP</span><span class="pill">${COIN}+${R.gems * 3}</span>${nb ? '<span class="pill" style="color:var(--gold)">New best!</span>' : ""}</div><div class="stack"><button class="btn" data-hunt="${R.p}">Hunt again</button><button class="btn ghost" data-go="huntMenu">Pick another passage</button></div></div>`;
+  enter();
+}
+
+/* ---------- Match Blitz ---------- */
+SCREENS.matchMenu = () => {
+  app.innerHTML = top("Match Blitz") + `
+  <div class="card center" style="padding:20px">
+    <div style="width:78px;margin:0 auto">${ICON.match}</div>
+    <h2 style="font-size:28px;margin-top:8px">Pair them up</h2>
+    <p class="muted">Tap a term, then its match. Six pairs, 45 seconds. A wrong pair costs 3 seconds. Combos boost your score, and leftover time adds a bonus.</p>
+  </div>
+  <div class="sect">Pick a set</div>
+  <div class="worlds">${MATCH.map((m, i) => `<button class="world" data-match="${i}" style="background:${SEC[m.c].grad};min-height:96px"><div class="wn" style="font-size:17px">${esc(m.n)}</div><div class="wp">Best: ${S.best.match[i] || 0}</div></button>`).join("")}</div>`;
+};
+function startMatch(i){
+  clearTimers(); closeSheet(); screen = "match";
+  const m = MATCH[i], idx = m.pairs.map((_, k) => k);
+  R = {kind:"match", mi:i, m, L:shuffle(idx.slice()), Rt:shuffle(idx.slice()), sel:null, got:[], combo:0, score:0, end:performance.now() + 45000, over:false};
+  app.innerHTML = top("Match Blitz", "matchMenu", `<span class="pill" id="mscore">0</span><span class="pill" id="tleft">45s</span>`) + `
+  <div class="timer"><i id="tbar" style="width:100%"></i></div>
+  <h2 style="font-size:22px;margin:4px 0 10px">${esc(m.n)}</h2>
+  <div class="mgrid" id="mgrid"><div class="mcol">${R.L.map(k => `<button class="mcard term" data-ml="${k}">${esc(m.pairs[k][0])}</button>`).join("")}</div><div class="mcol">${R.Rt.map(k => `<button class="mcard def" data-mr="${k}">${esc(m.pairs[k][1])}</button>`).join("")}</div></div>`;
+  enter(); MUSIC.play("rapid");
+  const tick = () => {
+    if (!R || R.kind !== "match" || R.over) return;
+    const left = Math.max(0, (R.end - performance.now()) / 1000);
+    const bar = document.getElementById("tbar"), tl = document.getElementById("tleft");
+    if (bar) bar.style.width = (left / 45 * 100) + "%"; if (tl) tl.textContent = Math.ceil(left) + "s";
+    if (left <= 0) return endMatch(false);
+    timers.push(requestAnimationFrame(tick));
+  };
+  timers.push(requestAnimationFrame(tick));
+}
+function pickMatch(side, k, el){
+  if (!R || R.kind !== "match" || R.over || R.got.includes(k)) return;
+  if (!R.sel || R.sel.side === side) { document.querySelectorAll(".mcard.sel").forEach(x => x.classList.remove("sel")); R.sel = {side, k, el}; el.classList.add("sel"); sfx("tap"); return; }
+  const a = R.sel; R.sel = null; a.el.classList.remove("sel");
+  if (a.k === k) {
+    R.got.push(k); R.combo++; R.score += 100 + (R.combo - 1) * 25; sfx("ok");
+    [a.el, el].forEach(x => { x.classList.add("matched"); x.disabled = true; });
+    const sc = document.getElementById("mscore"); if (sc) sc.textContent = R.score;
+    if (R.got.length === R.m.pairs.length) setTimeout(() => endMatch(true), 350);
+  } else {
+    R.combo = 0; R.end -= 3000; sfx("bad");
+    [a.el, el].forEach(x => { x.classList.remove("wrongm"); void x.offsetWidth; x.classList.add("wrongm"); });
+  }
+}
+function endMatch(win){
+  if (R.over) return; R.over = true; clearTimers();
+  const left = Math.max(0, Math.round((R.end - performance.now()) / 1000)), bonus = win ? left * 20 : 0, total = R.score + bonus;
+  const nb = total > (S.best.match[R.mi] || 0); if (nb) S.best.match[R.mi] = total;
+  if (win && left >= 25) award("matcher");
+  const xp = R.got.length * 5 + (win ? 15 : 0), coins = Math.round(total / 100); addXP(xp); S.coins += coins; save();
+  sfx(win ? "win" : "lose"); MUSIC.play(win ? "victory" : "home"); if (win) confetti(nb ? 160 : 80);
+  app.innerHTML = top(win ? "Matched!" : "Time's up", "matchMenu") + `<div class="card center" style="padding:22px"><div class="scorebig" style="font-size:50px">${total}</div>
+    <p style="font-weight:900;color:${nb ? "var(--gold)" : "var(--mute)"}">${nb ? "New best for this set!" : "Best: " + (S.best.match[R.mi] || 0)}</p>
+    <div class="reward"><span class="pill">${R.got.length}/${R.m.pairs.length} pairs</span>${win ? `<span class="pill">+${bonus} time bonus</span>` : ""}<span class="pill">+${xp} XP</span><span class="pill">${COIN}+${coins}</span></div>
+    <div class="stack"><button class="btn" data-match="${R.mi}">Play again</button><button class="btn ghost" data-go="matchMenu">Other sets</button></div></div>
+  <div class="sect">Review the pairs</div><div class="card stack">${R.m.pairs.map(([a, b]) => `<div class="row" style="justify-content:space-between;gap:12px"><b>${esc(a)}</b><span class="muted" style="text-align:right">${esc(b)}</span></div>`).join("")}</div>`;
+  enter();
 }
 
 /* ---------- Rapid Fire ---------- */
@@ -817,13 +1103,18 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { MUS
 app.addEventListener("click", onClick);
 document.addEventListener("touchend", () => MUSIC.unlock(), {passive:true}); document.body.addEventListener("click", e => { if (e.target.closest(".sheet")) onClick(e); });
 function onClick(e){
+  const sn = e.target.closest("[data-sent]"); if (sn) return tapSentence(sn);
   const b = e.target.closest("button"); if (!b) return;
   MUSIC.unlock();
   const ds = b.dataset;
   if (ds.go) { sfx("tap"); const [n, arg] = ds.go.split(":"); return go(n, arg); }
   if (ds.world) { sfx("tap"); return go("world", ds.world); }
   if (ds.stage) { sfx("tap"); const [s, st] = ds.stage.split("|"); return startStage(s, +st); }
-  if (ds.ans != null) { const d = +ds.ans; if (R?.kind === "camp") answerCamp(d); else if (R?.kind === "rapid") answerRapid(d); else if (R?.kind === "review") answerReview(d); return; }
+  if (ds.ans != null) { const d = +ds.ans; if (R?.kind === "camp") answerCamp(d); else if (R?.kind === "rapid") answerRapid(d); else if (R?.kind === "review") answerReview(d); else if (R?.kind === "quiz") answerQuiz(d); else if (R?.kind === "dx") answerDx(d); return; }
+  if (ds.hunt) { sfx("tap"); return startHunt(ds.hunt); }
+  if (ds.match != null) { sfx("tap"); return startMatch(+ds.match); }
+  if (ds.ml != null) return pickMatch("L", +ds.ml, b);
+  if (ds.mr != null) return pickMatch("R", +ds.mr, b);
   if (ds.rsec) { rapidSec = ds.rsec; sfx("tap"); return go("rapidMenu"); }
   if (ds.psec) { pkSec = ds.psec; sfx("tap"); return go("parkourMenu"); }
   if (ds.buy) { const [k, key] = ds.buy.split("|"); return buy(k, key); }
@@ -834,6 +1125,13 @@ function onClick(e){
     case "passage": { const cur = R.list[R.i]; return openPassage(cur.q.p, false); }
     case "closesheet": if (R && R.kind === "camp") R.t0 = performance.now(); return closeSheet();
     case "special": return useSpecial();
+    case "rushGo": sfx("tap"); return startRush();
+    case "dailyGo": sfx("tap"); return startDaily();
+    case "nextQuiz": return nextQuiz();
+    case "dxGo": sfx("tap"); return startDx();
+    case "dxClue": return dxClue();
+    case "nextDx": return nextDx();
+    case "nextHunt": return nextHunt();
     case "nextCamp": return nextCamp();
     case "rapidGo": return startRapid();
     case "reviewGo": return startReview();
