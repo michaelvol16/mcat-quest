@@ -25,7 +25,32 @@ const ORDER = ["chem","cars","bio","psy"];
 const QB = window.QB || [], PASS = window.PASSAGES || {};
 const cnt = {};
 QB.forEach(q => { cnt[q.s] = (cnt[q.s] || 0) + 1; q.id = q.s + cnt[q.s]; if (q.a == null) q.a = 0; });
+/* Difficulty and AAMC tags for the original campaign questions (later banks carry their own) */
+const ORIG_C = {bio:"1A 1D 1D 1D 1A 1D 1B 1C 1B 1B 1C 1B 2A 2A 2B 2C 2B 2A 3B 3A 3B 3B 3B 3B 1A 1D 1C 1D 1A 3A", chem:"5E 4E 4B 5A 5B 4C 5D 5D 4D 5D 5D 5C 4A 4A 4B 4B 4A 4B 4C 4C 4D 4D 4D 4C 5A 5E 5E 5E 5A 4C", psy:"6A 6B 6A 7A 6A 6A 7C 7C 7C 6B 6B 6B 6C 8A 7A 6C 7A 8A 8B 8C 7B 7B 7A 7B 10A 9A 9B RM 10A 8C"};
+const CARS_SKILL = t => /Main idea|Detail|Vocabulary|Tone/.test(t) ? "FC" : /Application|Strengthen/.test(t) ? "RB" : "RW";
+QB.forEach(q => {
+  if (q.d == null) q.d = q.s === "cars" ? ({FC:1, RW:2, RB:3}[CARS_SKILL(q.t)] + (q.st === 6 ? 1 : 0) > 3 ? 3 : {FC:1, RW:2, RB:3}[CARS_SKILL(q.t)] + (q.st === 6 ? 1 : 0)) : (q.st <= 2 ? 1 : q.st <= 4 ? 2 : 3);
+  if (q.c == null) q.c = q.s === "cars" ? CARS_SKILL(q.t) : (ORIG_C[q.s] || "").split(" ")[+q.id.replace(/\D/g, "") - 1];
+});
 const BYID = Object.fromEntries(QB.map(q => [q.id, q]));
+const GEN = window.GEN || {sample:() => [], fromId:() => null, variants:0, count:() => 0};
+const getQ = id => BYID[id] || (String(id).startsWith("g:") ? GEN.fromId(id) : null);
+const CAT = {"1A":"Proteins & amino acids","1B":"Gene to protein","1C":"Heredity & genetic diversity","1D":"Bioenergetics & metabolism","2A":"Cells & tissues","2B":"Prokaryotes & viruses","2C":"Cell division & development","3A":"Nervous & endocrine systems","3B":"Organ systems",
+  "4A":"Motion, forces, work & energy","4B":"Fluids & gases","4C":"Electrochemistry & circuits","4D":"Light & sound","4E":"Atoms, nuclear & electrons","5A":"Water, solutions & acids","5B":"Molecules & intermolecular forces","5C":"Separations & purification","5D":"Biological molecules & reactivity","5E":"Thermodynamics & kinetics",
+  "6A":"Sensing the environment","6B":"Making sense of the environment","6C":"Responding to the world","7A":"Individual influences on behavior","7B":"Social processes & behavior","7C":"Attitude & behavior change","8A":"Self-identity","8B":"Social thinking","8C":"Social interactions","9A":"Social structure","9B":"Demographics & change","10A":"Social inequality","RM":"Research methods & data",
+  "FC":"Foundations of Comprehension","RW":"Reasoning Within the Text","RB":"Reasoning Beyond the Text"};
+const SEC_CATS = {bio:["1A","1B","1C","1D","2A","2B","2C","3A","3B"], chem:["4A","4B","4C","4D","4E","5A","5B","5C","5D","5E"], psy:["6A","6B","6C","7A","7B","7C","8A","8B","8C","9A","9B","10A","RM"], cars:["FC","RW","RB"]};
+const DIFF = {1:"Easy", 2:"Medium", 3:"Hard"};
+const tagsHTML = q => `<span class="dpill d${q.d}">${DIFF[q.d] || "Mixed"}</span><span class="cpill" title="${esc(CAT[q.c] || "")}">${esc(q.c || "")} · ${esc(CAT[q.c] || q.t)}</span>`;
+const metaHTML = (q, right = "") => `<div class="qmeta"><span class="tags">${tagsHTML(q)}</span><span>${right}</span></div><div class="topic">${SEC[q.s].name} · ${esc(q.t)}${q.gen ? " · generated" : ""}</div>`;
+const dOK = q => S.diff === "mix" || q.d === +S.diff;
+function sciencePool(sec, nGen = 60){
+  const secs = sec === "all" ? ["chem","bio","psy"] : [sec];
+  const bank = QB.filter(q => secs.includes(q.s) && dOK(q));
+  const gen = secs.includes("chem") ? GEN.sample(nGen, S.diff === "mix" ? {} : {d:+S.diff}) : [];
+  return shuffle(bank.concat(gen));
+}
+const diffChips = () => `<div class="chips">${[["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"]].map(([k, l]) => `<button class="chip diffc d${k}" data-diff="${k}" aria-pressed="${String(S.diff) === k}">${l}</button>`).join("")}</div>`;
 const nStages = s => SEC[s].stages.length;
 
 /* ---------------- Save data ---------------- */
@@ -33,7 +58,7 @@ const KEY = "mcatquest.v1";
 const DEF = {name:"Michael",xp:0,coins:0,color:"teal",hat:"band",skin:0,owned:{colors:["teal"],hats:["none","band"]},stages:{},stats:{},seen:{},missed:[],best:{rapid:0,parkour:0},badges:[],sound:true,music:true,streak:{last:"",days:0},maxCombo:0,reviewCleared:0,items:{fifty:1,hint:1,shield:1,potion:1}};
 let S = load();
 S.best = Object.assign({rapid:0, parkour:0, rush:0, dx:0, hunt:{}, match:{}}, S.best); S.daily = S.daily || {};
-S.perks = S.perks || {dj:false}; S.codex = S.codex || Object.keys(S.seen).filter(id => S.seen[id].c > 0);
+S.perks = S.perks || {dj:false}; S.diff = S.diff || "mix"; S.cstats = S.cstats || {}; S.codex = S.codex || Object.keys(S.seen).filter(id => S.seen[id].c > 0);
 function load(){ try { const d = JSON.parse(localStorage.getItem(KEY)); if (d) return Object.assign(JSON.parse(JSON.stringify(DEF)), d); } catch(e){} return JSON.parse(JSON.stringify(DEF)); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
@@ -110,11 +135,12 @@ function record(q, ok, mode){
   touchStreak();
   const st = S.stats[q.s] || (S.stats[q.s] = {n:0,c:0}); st.n++; if (ok) st.c++;
   const sn = S.seen[q.id] || (S.seen[q.id] = {n:0,c:0}); sn.n++; if (ok) sn.c++;
+  if (q.c) { const cs = S.cstats[q.c] || (S.cstats[q.c] = {n:0,c:0}); cs.n++; if (ok) cs.c++; }
   const i = S.missed.indexOf(q.id);
   if (!ok && i < 0) S.missed.push(q.id);
   if (ok && i >= 0) { S.missed.splice(i, 1); if (mode === "review") { S.reviewCleared++; if (S.reviewCleared >= 10) award("review"); } }
   if (ok) award("first");
-  if (ok && q.id && !S.codex.includes(q.id)) { S.codex.push(q.id); codexChip(q); if (S.codex.length >= 60) award("collector"); if (S.codex.length >= QB.length) award("codexall"); }
+  if (ok && q.id && !q.gen && !S.codex.includes(q.id)) { S.codex.push(q.id); codexChip(q); if (S.codex.length >= 60) award("collector"); if (S.codex.length >= QB.length) award("codexall"); }
   save();
 }
 const stageKey = (s, st) => s + "-" + st;
@@ -168,6 +194,7 @@ const ICON = {
   rapid:`<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="15" fill="#ffc845" stroke="#7a5a00" stroke-width="3"/><path d="M20 22 L20 12 M20 22 L27 26" stroke="#7a5a00" stroke-width="3" stroke-linecap="round"/><rect x="16" y="2" width="8" height="5" rx="2" fill="#7a5a00"/></svg>`,
   parkour:`<svg viewBox="0 0 40 40"><rect x="2" y="26" width="14" height="12" fill="#145a68"/><rect x="24" y="18" width="14" height="20" fill="#145a68"/><circle cx="18" cy="8" r="4" fill="#fff"/><path d="M18 12 L16 20 L10 24 M16 20 L22 22 M17 15 L24 12 M17 15 L11 13" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`,
   review:`<svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="11" fill="none" stroke="#fff" stroke-width="4"/><path d="M25 25 L36 36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M12 17 L16 21 L23 13" stroke="#3ddc84" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+  train:`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#fff"/><circle cx="20" cy="20" r="11" fill="#ff6b4a"/><circle cx="20" cy="20" r="6" fill="#fff"/><circle cx="20" cy="20" r="2.5" fill="#ff6b4a"/><path d="M20 20 L34 6" stroke="#3a2a00" stroke-width="3" stroke-linecap="round"/><path d="M31 4 L36 4 L36 9" fill="none" stroke="#3a2a00" stroke-width="3"/></svg>`,
   codex:`<svg viewBox="0 0 40 40"><rect x="6" y="9" width="20" height="26" rx="3" fill="#4fb3ff" transform="rotate(-8 16 22)"/><rect x="14" y="6" width="20" height="26" rx="3" fill="#fff"/><path d="M19 14 H29 M19 19 H29 M19 24 H25" stroke="#1b3550" stroke-width="2.4" stroke-linecap="round"/></svg>`,
   daily:`<svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="27" rx="5" fill="#fff"/><rect x="5" y="8" width="30" height="9" rx="4" fill="#4fb3ff"/><rect x="11" y="4" width="4" height="9" rx="2" fill="#1b3550"/><rect x="25" y="4" width="4" height="9" rx="2" fill="#1b3550"/><path d="M13 26 L18 30 L27 21" stroke="#3ddc84" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
   rush:`<svg viewBox="0 0 40 40"><path d="M6 30 L8 12 L15 20 L20 8 L25 20 L32 12 L34 30 Z" fill="#ffc845" stroke="#7a5a00" stroke-width="2"/><rect x="6" y="30" width="28" height="5" rx="2" fill="#ff5a5f"/></svg>`,
@@ -236,6 +263,7 @@ SCREENS.home = () => {
       ${enemySVG(s, 0, true)}
       <div class="wp">${d}/${nStages(s)} cleared · ★${worldStars(s)}</div>
     </button>`; }).join("")}</div>
+  <button class="mode train" data-go="train"><div class="mi" style="background:#ffc845">${ICON.train}</div><div><b>Training Grounds</b><span>${QB.length} hand-written + ${GEN.variants.toLocaleString()} generated questions. Filter by AAMC category and difficulty</span></div><span></span></button>
   <div class="sect">Challenges</div>
   <div class="modes">
     <button class="mode" data-go="daily"><div class="mi" style="background:#1d4f7a">${ICON.daily}</div><div><b>Daily Challenge</b><span>5 new questions every day. Keep your streak alive</span></div>${S.daily[dkey(new Date())] == null ? '<span class="badge">NEW</span>' : `<span class="pill">${S.daily[dkey(new Date())]}/5</span>`}</button>
@@ -321,7 +349,7 @@ function renderBattle(){
   <div class="itembar" id="itembar">${itemsHTML()}</div>
   ${cur.q.p ? `<button class="btn ghost passbtn" data-act="passage">Read the passage</button>` : ""}
   <div class="card">
-    <div class="qmeta"><span>${esc(cur.q.t)}</span><span>${R.combo > 1 ? "Combo x" + R.combo : ""}</span></div>
+    ${metaHTML(cur.q, R.combo > 1 ? "Combo x" + R.combo : "")}
     <p class="qtext">${esc(cur.q.q)}</p>
     <div id="hintbox"></div>
     ${optsHTML(cur)}
@@ -571,21 +599,63 @@ function startDaily(){
 }
 
 /* ---------- Generic quiz runner (used by Daily) ---------- */
-function startQuiz(o){ clearTimers(); closeSheet(); screen = "quiz"; R = Object.assign({kind:"quiz", i:0, right:0, done:false}, o); renderQuiz(); enter(); MUSIC.play("home"); }
+function startQuiz(o){ clearTimers(); closeSheet(); screen = "quiz"; R = Object.assign({kind:"quiz", i:0, right:0, done:false}, o); renderQuiz(); enter(); if (R.list[0].q.p) openPassage(R.list[0].q.p, true); MUSIC.play("home"); }
 function renderQuiz(){
   const cur = R.list[R.i];
   app.innerHTML = top(R.title, R.back, `<span class="pill">${R.i + 1}/${R.list.length}</span>`) + `
-  <div class="card"><div class="qmeta"><span>${SEC[cur.q.s].name} · ${esc(cur.q.t)}</span><span>${R.right} right</span></div><p class="qtext">${esc(cur.q.q)}</p>${optsHTML(cur)}<div id="explain"></div></div>`;
+  ${cur.q.p ? `<button class="btn ghost passbtn" data-act="passage">Read the passage: ${esc(PASS[cur.q.p].title)}</button>` : ""}
+  <div class="card">${metaHTML(cur.q, R.right + " right")}<p class="qtext">${esc(cur.q.q)}</p>${optsHTML(cur)}<div id="explain"></div></div>`;
 }
 function answerQuiz(d){
   if (R.done) return; R.done = true;
-  const cur = R.list[R.i], ok = cur.order[d] === cur.q.a;
+  const cur = R.list[R.i], ok = cur.order[d] === cur.q.a; cur.ok = ok;
   markOpts(cur, d); record(cur.q, ok, R.mode); sfx(ok ? "ok" : "bad"); if (ok) R.right++; else missFX();
   const last = R.i + 1 >= R.list.length, ex = document.getElementById("explain");
   ex.innerHTML = `<div class="explain">${explainHTML(cur.q, cur.order, d, ok)}<button class="btn" data-act="nextQuiz" style="width:100%">${last ? "See results" : "Next ›"}</button></div>`;
   setTimeout(() => ex.scrollIntoView({behavior:"smooth", block:"start"}), 300);
 }
-function nextQuiz(){ if (R.i + 1 >= R.list.length) return R.onEnd(R); R.i++; R.done = false; renderQuiz(); enter(); window.scrollTo(0, 0); }
+function nextQuiz(){ if (R.i + 1 >= R.list.length) return R.onEnd(R); R.i++; R.done = false; renderQuiz(); enter(); window.scrollTo(0, 0); const a = R.list[R.i - 1].q.p, b = R.list[R.i].q.p; if (b && b !== a) openPassage(b, true); }
+
+/* ---------- Training Grounds: pick section, AAMC category, difficulty, length ---------- */
+let trSec = "bio", trCat = "all", trLen = 10, trGen = true;
+SCREENS.train = () => {
+  const cats = SEC_CATS[trSec], inSec = q => q.s === trSec, n = c => QB.filter(q => inSec(q) && (c === "all" || q.c === c) && dOK(q)).length;
+  const gN = trSec === "chem" && trGen ? GEN.count(Object.assign(S.diff === "mix" ? {} : {d:+S.diff}, trCat === "all" ? {} : {c:trCat})) : 0;
+  const avail = n(trCat) + gN;
+  app.innerHTML = top("Training Grounds") + `
+  <div class="card" style="padding:16px"><h2 style="font-size:24px">Drill exactly what you need</h2><p class="muted" style="margin:6px 0 0">Pick a section, an official AAMC content category and a difficulty. Every question has a full explanation and counts toward your stats, Weak Spots and Codex.</p></div>
+  <div class="sect">Section</div>
+  <div class="chips">${ORDER.map(s => `<button class="chip" data-trsec="${s}" aria-pressed="${trSec === s}">${SEC[s].name}</button>`).join("")}</div>
+  <div class="sect">AAMC category <span class="small muted">${trSec === "cars" ? "CARS skills" : "Content categories"}</span></div>
+  <div class="catlist"><button class="cat ${trCat === "all" ? "on" : ""}" data-trcat="all"><b>All</b><span>Every category</span><i>${n("all") + (trSec === "chem" && trGen ? "+" : "")}</i></button>${cats.map(c => `<button class="cat ${trCat === c ? "on" : ""}" data-trcat="${c}"><b>${c}</b><span>${esc(CAT[c])}</span><i>${n(c)}${trSec === "chem" && trGen && GEN.count({c}) ? "+" : ""}</i></button>`).join("")}</div>
+  <div class="sect">Difficulty</div>${diffChips()}
+  <div class="sect">Length</div>
+  <div class="chips">${[10, 20, 40].map(k => `<button class="chip" data-trlen="${k}" aria-pressed="${trLen === k}">${k} questions</button>`).join("")}</div>
+  ${trSec === "chem" ? `<div class="sect">Generated math questions</div><div class="chips"><button class="chip" data-trgen="1" aria-pressed="${trGen}">Include (${GEN.variants.toLocaleString()} variants)</button><button class="chip" data-trgen="0" aria-pressed="${!trGen}">Hand-written only</button></div>` : ""}
+  <p class="small muted" style="margin-top:12px">${avail ? `${avail.toLocaleString()} questions match.` : "Nothing matches yet. Try another difficulty or category."}${trSec === "cars" ? " CARS questions stay grouped by passage." : ""}</p>
+  <button class="btn" data-act="trGo" style="width:100%" ${avail ? "" : "disabled"}>Start training</button>`;
+};
+function startTrain(){
+  let bank = QB.filter(q => q.s === trSec && (trCat === "all" || q.c === trCat) && dOK(q));
+  let list;
+  if (trSec === "cars") {
+    const ps = shuffle([...new Set(bank.map(q => q.p))]); list = [];
+    for (const p of ps) { const qs = bank.filter(q => q.p === p); if (list.length && list.length + qs.length > trLen) break; list.push(...qs); }
+  } else {
+    const gen = trSec === "chem" && trGen ? GEN.sample(trLen, Object.assign(S.diff === "mix" ? {} : {d:+S.diff}, trCat === "all" ? {} : {c:trCat})) : [];
+    const mix = shuffle(bank).slice(0, trSec === "chem" && trGen ? Math.ceil(trLen / 2) : trLen);
+    list = shuffle(mix.concat(gen)).slice(0, trLen);
+  }
+  if (!list.length) return toast("Nothing matches those filters yet");
+  startQuiz({mode:"train", title:"Training Grounds", back:"train", list:list.map(prep), onEnd: r => {
+    const xp = r.right * 8, coins = r.right * 2; addXP(xp); S.coins += coins; save(); sfx("win"); MUSIC.play("victory"); if (r.right === r.list.length) confetti(120);
+    const byC = {}; r.list.forEach(x => { const k = x.q.c; byC[k] = byC[k] || {n:0, c:0}; byC[k].n++; if (x.ok) byC[k].c++; });
+    app.innerHTML = top("Training complete", "train") + `<div class="card center" style="padding:22px"><div class="scorebig" style="font-size:50px">${r.right}/${r.list.length}</div><div class="reward"><span class="pill">+${xp} XP</span><span class="pill">${COIN}+${coins}</span></div>
+      <div class="stack" style="text-align:left;margin:6px 0 14px">${Object.entries(byC).map(([k, v]) => `<div class="secbar" style="--c:var(--gold)"><span title="${esc(CAT[k] || "")}">${esc(k)}</span><div class="bar"><i style="width:${100 * v.c / v.n}%"></i></div><span>${v.c}/${v.n}</span></div>`).join("")}</div>
+      <div class="stack"><button class="btn" data-act="trGo">Train again</button><button class="btn ghost" data-go="train">Change filters</button></div></div>`;
+    enter();
+  }});
+}
 
 /* ---------- Diagnose the Patient ---------- */
 const DXPTS = [300, 200, 120, 60];
@@ -783,12 +853,14 @@ SCREENS.rapidMenu = () => {
   </div>
   <div class="sect">Pick a section</div>
   <div class="chips">${[["all","All science"],["chem","Chem/Phys"],["bio","Bio/Biochem"],["psy","Psych/Soc"]].map(([k, l]) => `<button class="chip" data-rsec="${k}" aria-pressed="${rapidSec === k}">${l}</button>`).join("")}</div>
-  <p class="small muted">CARS lives in the campaign because its passages need time.</p>
+  <div class="sect">Difficulty</div>${diffChips()}
+  <p class="small muted">Chem/Phys mixes in generated math questions. CARS lives in the campaign and Training Grounds because passages need time.</p>
   <button class="btn" data-act="rapidGo" style="width:100%;margin-top:14px">Start</button>`;
 };
 function startRapid(){
   clearTimers(); screen = "rapid";
-  const pool = shuffle(QB.filter(q => q.s !== "cars" && (rapidSec === "all" || q.s === rapidSec)).slice());
+  const pool = sciencePool(rapidSec, 80);
+  if (!pool.length) { toast("No questions at that difficulty for this section yet"); return go("rapidMenu"); }
   R = {kind:"rapid", pool, pi:0, t:60, score:0, combo:0, best:0, right:0, total:0, misses:[], end:performance.now() + 60000, lock:false};
   rapidQ(); MUSIC.play("rapid");
   const tick = () => {
@@ -806,7 +878,7 @@ function rapidQ(){
   R.cur = prep(R.pool[R.pi++]); R.lock = false;
   app.innerHTML = `<div class="top"><button class="iconbtn" data-go="rapidMenu" aria-label="Quit">✕</button><div class="title sp scorebig" id="score" style="font-size:28px">${R.score}</div><span class="pill" id="tleft">60s</span></div>
   <div class="timer"><i id="tbar" style="width:100%"></i></div>
-  <div class="card" id="rcard"><div class="qmeta"><span>${SEC[R.cur.q.s].name} · ${esc(R.cur.q.t)}</span><span>${R.combo > 1 ? "Combo x" + R.combo : ""}</span></div>
+  <div class="card" id="rcard">${metaHTML(R.cur.q, R.combo > 1 ? "Combo x" + R.combo : "")}
   <p class="qtext">${esc(R.cur.q.q)}</p>${optsHTML(R.cur)}</div>`;
 }
 function answerRapid(d){
@@ -835,28 +907,30 @@ function rapidEnd(){
 
 /* ---------- Weak Spots ---------- */
 SCREENS.review = () => {
-  const n = S.missed.length;
-  const bySec = ORDER.map(s => [s, S.missed.filter(id => BYID[id] && BYID[id].s === s).length]);
+  const n = S.missed.length, secOf = id => String(id).startsWith("g:") ? "chem" : (BYID[id] || {}).s;
+  const bySec = ORDER.map(s => [s, S.missed.filter(id => secOf(id) === s).length]);
   app.innerHTML = top("Weak Spots") + `
   <div class="card center" style="padding:22px">
     <div style="width:70px;margin:0 auto">${ICON.review}</div>
     <h2 style="font-size:30px;margin-top:6px">${n} to fix</h2>
     <p class="muted">Every question you miss anywhere lands here. Get it right and it leaves the list. Fixed so far: ${S.reviewCleared}.</p>
     <div class="chips" style="justify-content:center;margin:10px 0">${bySec.map(([s, c]) => `<span class="pill" style="color:${SEC[s].c}">${SEC[s].name}: ${c}</span>`).join("")}</div>
-    <button class="btn" data-act="reviewGo" style="width:100%" ${n ? "" : "disabled"}>${n ? "Review up to 10" : "Nothing to fix yet. Go battle!"}</button>
+    <div class="sect" style="justify-content:center">Difficulty</div>${diffChips()}
+    <button class="btn" data-act="reviewGo" style="width:100%;margin-top:12px" ${n ? "" : "disabled"}>${n ? "Review up to 10" : "Nothing to fix yet. Go battle!"}</button>
   </div>`;
 };
 function startReview(){
   clearTimers(); screen = "reviewRun";
-  const ids = shuffle(S.missed.slice()).slice(0, 10);
-  R = {kind:"review", list:ids.map(id => prep(BYID[id])).filter(x => x.q), i:0, right:0, done:false};
+  const qs = shuffle(S.missed.map(getQ).filter(q => q && dOK(q))).slice(0, 10);
+  if (!qs.length) { toast("No missed questions at that difficulty"); return go("review"); }
+  R = {kind:"review", list:qs.map(prep), i:0, right:0, done:false};
   renderReview();
 }
 function renderReview(){
   const cur = R.list[R.i];
   app.innerHTML = top("Weak Spots", "review", `<span class="pill">${R.i + 1}/${R.list.length}</span>`) + `
   ${cur.q.p ? `<button class="btn ghost passbtn" data-act="passage">Read the passage</button>` : ""}
-  <div class="card"><div class="qmeta"><span>${SEC[cur.q.s].name} · ${esc(cur.q.t)}</span></div><p class="qtext">${esc(cur.q.q)}</p>${optsHTML(cur)}<div id="explain"></div></div>`;
+  <div class="card">${metaHTML(cur.q)}<p class="qtext">${esc(cur.q.q)}</p>${optsHTML(cur)}<div id="explain"></div></div>`;
 }
 function answerReview(d){
   if (R.done) return; R.done = true;
@@ -888,6 +962,8 @@ SCREENS.profile = () => {
   <div class="sect">Your stats <span class="small muted">${total} answered</span></div>
   <div class="card">${ORDER.map(s => { const a = acc(s), st = S.stats[s] || {n:0}; return `<div class="secbar" style="--c:${SEC[s].c}"><span>${SEC[s].name}</span><div class="bar"><i style="width:${a || 0}%"></i></div><span>${a == null ? "–" : a + "%"}</span></div>`; }).join("")}
   <p class="small muted" style="margin:8px 0 0">Accuracy across every mode. Rapid Fire bests: ${S.best.rapid}. Parkour best: ${S.best.parkour}/5.</p></div>
+  <div class="sect">By AAMC category <span class="small muted">where to focus</span></div>
+  <div class="card">${ORDER.map(s => { const rows = SEC_CATS[s].filter(c => S.cstats[c] && S.cstats[c].n); return rows.length ? `<div class="small" style="color:${SEC[s].c};font-weight:900;margin:6px 0 2px">${SEC[s].name}</div>` + rows.map(c => { const v = S.cstats[c], p = Math.round(100 * v.c / v.n); return `<div class="secbar" style="--c:${p >= 75 ? "var(--ok)" : p >= 50 ? "var(--gold)" : "var(--bad)"}"><span title="${esc(CAT[c])}">${c}</span><div class="bar"><i style="width:${p}%"></i></div><span>${p}%</span></div>`; }).join("") : ""; }).join("") || '<p class="muted" style="margin:0">Answer some questions to see your strengths by category.</p>'}</div>
   <div class="sect">Badges <span class="small muted">${S.badges.length}/${BADGES.length}</span></div>
   <div class="badges">${BADGES.map((b, i) => `<div class="bdg ${S.badges.includes(b.id) ? "" : "off"}">${medalSVG(b.c, i + 1)}${esc(b.n)}<div class="muted" style="font-weight:600;margin-top:2px">${esc(b.d)}</div></div>`).join("")}</div>
   <div class="sect">Shop: scrubs <span class="small muted">${COIN}${S.coins}</span></div>
@@ -934,11 +1010,13 @@ SCREENS.parkourMenu = () => {
   <div class="card row" style="margin-top:12px"><div style="width:40px;flex:none">${ICON.parkour}</div><div class="sp"><b>Double jump</b><div class="small muted">${S.perks.dj ? "Unlocked. Tap jump again in mid-air." : "Jump again in mid-air. Unlock for 150 coins."}</div></div>${S.perks.dj ? '<span class="pill" style="color:var(--ok)">Owned</span>' : `<button class="btn gold" data-act="buyDJ" style="min-height:44px;padding:8px 14px;font-size:15px">${COIN}150</button>`}</div>
   <div class="sect">Pick a section</div>
   <div class="chips">${[["all","All science"],["chem","Chem/Phys"],["bio","Bio/Biochem"],["psy","Psych/Soc"]].map(([k, l]) => `<button class="chip" data-psec="${k}" aria-pressed="${pkSec === k}">${l}</button>`).join("")}</div>
+  <div class="sect">Difficulty</div>${diffChips()}
   <button class="btn" data-act="pkGo" style="width:100%;margin-top:14px">Start running</button>`;
 };
 function startParkour(){
   clearTimers(); screen = "parkour";
-  const pool = shuffle(QB.filter(q => q.s !== "cars" && (pkSec === "all" || q.s === pkSec)).slice()).slice(0, 5);
+  const pool = sciencePool(pkSec, 20).slice(0, 5);
+  if (pool.length < 5) { toast("Not enough questions at that difficulty yet"); return go("parkourMenu"); }
   R = {kind:"pk", list:pool.map(prep), i:0, right:0, coins:0, done:false, chase:pkChase, hearts:3};
   renderParkour(); enter(); MUSIC.play("run");
 }
@@ -946,7 +1024,7 @@ function renderParkour(){
   const cur = R.list[R.i];
   app.innerHTML = top(R.chase ? "Chase Run" : "Parkour Run", "parkourMenu", `${R.chase ? `<span class="pill" id="pkh">${heartSVG(R.hearts > 0)}${heartSVG(R.hearts > 1)}${heartSVG(R.hearts > 2)}</span>` : ""}<span class="pill">${COIN}<span id="pkc">${R.coins}</span></span><span class="pill">${R.i + 1}/5</span>`) + `
   <div class="card" style="padding:12px">
-    <div class="qmeta"><span>${SEC[cur.q.s].name} · ${esc(cur.q.t)}</span></div>
+    ${metaHTML(cur.q)}
     <p class="qtext" style="font-size:16px;margin-bottom:6px">${esc(cur.q.q)}</p>
     <div class="olist">${cur.order.map((o, d) => `<div><b>${LET[d]}</b><span>${esc(cur.q.o[o])}</span></div>`).join("")}</div>
   </div>
@@ -1211,6 +1289,11 @@ function onClick(e){
   if (ds.stage) { sfx("tap"); const [s, st] = ds.stage.split("|"); return startStage(s, +st); }
   if (ds.ans != null) { const d = +ds.ans; if (R?.kind === "camp") answerCamp(d); else if (R?.kind === "rapid") answerRapid(d); else if (R?.kind === "review") answerReview(d); else if (R?.kind === "quiz") answerQuiz(d); else if (R?.kind === "dx") answerDx(d); return; }
   if (ds.hunt) { sfx("tap"); return startHunt(ds.hunt); }
+  if (ds.diff) { S.diff = ds.diff; save(); sfx("tap"); const y = scrollY; go(screen); return scrollTo(0, y); }
+  if (ds.trsec) { trSec = ds.trsec; trCat = "all"; sfx("tap"); const y = scrollY; go("train"); return scrollTo(0, y); }
+  if (ds.trcat) { trCat = ds.trcat; sfx("tap"); const y = scrollY; go("train"); return scrollTo(0, y); }
+  if (ds.trlen) { trLen = +ds.trlen; sfx("tap"); const y = scrollY; go("train"); return scrollTo(0, y); }
+  if (ds.trgen) { trGen = ds.trgen === "1"; sfx("tap"); const y = scrollY; go("train"); return scrollTo(0, y); }
   if (ds.mapnode) { const [s, i] = ds.mapnode.split("|"); return walkTo(s, +i); }
   if (ds.pkmode) { pkChase = ds.pkmode === "chase"; sfx("tap"); return go("parkourMenu"); }
   if (ds.csec) { codexSec = ds.csec; sfx("tap"); return go("codex"); }
@@ -1229,6 +1312,7 @@ function onClick(e){
     case "closesheet": if (R && R.kind === "camp") R.t0 = performance.now(); return closeSheet();
     case "special": return useSpecial();
     case "rushGo": sfx("tap"); return startRush();
+    case "trGo": sfx("tap"); return startTrain();
     case "buyDJ": if (S.coins < 150) { sfx("bad"); return toast("Need " + (150 - S.coins) + " more coins"); } S.coins -= 150; S.perks.dj = true; save(); sfx("coin"); confetti(80); toast("Double jump unlocked!"); return go("parkourMenu");
     case "study": sfx("tap"); return study();
     case "studyFlip": R.flip = !R.flip; b.classList.toggle("flip"); sfx("tap"); return;
