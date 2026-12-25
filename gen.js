@@ -221,6 +221,83 @@ window.GEN = (() => {
       [[P * 1e5 * dV, "Convert liters to m³ (1 L = 10⁻³ m³)."], [P * dV, "Pressure is in units of 10⁵ Pa. Include that factor."], [P * 1e5 * dV * 1e-6, "1 L = 10⁻³ m³, not 10⁻⁶."]], "J",
       `W = PΔV = ${P} × 10⁵ Pa × ${dV} × 10⁻³ m³ = ${fmt(P * 1e5 * dV * 1e-3)} J.`, "Work by a gas at constant pressure: W = PΔV (area under a P-V curve). 1 L·atm ≈ 101 J."); });
 
+  /* ---------- Batch 2: harder multi-step templates ---------- */
+  add("incfric", "4A", "Inclined planes", 3, 57, r => { const m = pick(r, range(2, 20)), mu = pick(r, [.1, .2, .3]), s30 = .5, c30 = Math.sqrt(3) / 2, a = 10 * (s30 - mu * c30);
+    return num(`A ${m} kg block slides down a 30° incline with coefficient of kinetic friction ${mu}. What is its acceleration? (g = 10 m/s², sin 30° = 0.5, cos 30° ≈ 0.87)`, a,
+      [[10 * (s30 + mu * c30), "Friction opposes sliding. Subtract μg cos θ instead of adding it."], [10 * s30, "That ignores friction."], [10 * (c30 - mu * s30), "Sine and cosine are swapped. Gravity along the slope is g sin θ, and friction uses the normal force, mg cos θ."]], "m/s²",
+      `a = g(sin θ − μ cos θ) = 10(0.5 − ${mu} × 0.87) ≈ ${fmt(a)} m/s². Mass cancels.`, "On a rough incline: a = g(sin θ − μ cos θ) sliding down. The block slides only if tan θ > μs."); });
+  add("frictE", "4A", "Work and energy", 3, 400, r => { const m = pick(r, range(1, 5)), h = pick(r, range(5, 20, 5)), lossPct = pick(r, [10, 20, 25, 50]), Wf = m * 10 * h * lossPct / 100, v = Math.sqrt(2 * (10 * h - Wf / m));
+    return num(`A ${m} kg sled starts from rest and slides down a hill with a vertical drop of ${h} m. Friction does ${fmt(Wf)} J of negative work. What is its speed at the bottom? (g = 10 m/s²)`, v,
+      [[Math.sqrt(2 * 10 * h), "That ignores friction's energy loss."], [Math.sqrt(2 * (10 * h + Wf / m)), "Friction removes energy. Subtract it."], [2 * (10 * h - Wf / m), "That's v². Take the square root."]], "m/s",
+      `mgh − W_f = ½mv² → ${m * 10 * h} − ${fmt(Wf)} = ½(${m})v² → v ≈ ${fmt(v)} m/s.`, "Work-energy theorem with friction: initial energy − energy lost = final kinetic energy."); });
+  add("angproj", "4A", "Projectiles", 3, 60, r => { const v = pick(r, range(10, 40, 2)), th = pick(r, [30, 60]), kind = pick(r, ["range", "height", "time"]), sn = th === 30 ? .5 : Math.sqrt(3) / 2;
+    if (kind === "range") return num(`A ball is launched from level ground at ${v} m/s at ${th}° above horizontal. What is its horizontal range? (g = 10 m/s², sin 60° ≈ 0.87)`, v * v * Math.sin(2 * th * Math.PI / 180) / 10,
+      [[v * v / 10, "That's the range at 45°, the maximum."], [v * v * sn / 10, "Use sin 2θ, not sin θ."], [v * v * Math.sin(2 * th * Math.PI / 180) / 20, "Range = v² sin 2θ / g, with no extra factor of 2."]], "m",
+      `R = v² sin 2θ / g = ${v}² × sin ${2 * th}° / 10 ≈ ${fmt(v * v * Math.sin(2 * th * Math.PI / 180) / 10)} m. 30° and 60° give the same range.`, "Range R = v² sin 2θ / g. Complementary angles give equal ranges, and 45° gives the maximum.");
+    if (kind === "height") { const vy = v * sn; return num(`A ball is launched at ${v} m/s at ${th}° above horizontal. What maximum height does it reach? (g = 10 m/s², sin 30° = 0.5, sin 60° ≈ 0.87)`, vy * vy / 20,
+      [[v * v / 20, "Use only the vertical component, v sin θ."], [vy / 10, "That's the time to reach the top, not the height."], [vy * vy / 10, "H = v_y² / 2g. You left out the 2."]], "m",
+      `v_y = ${v} sin ${th}° ≈ ${fmt(vy)} m/s. H = v_y²/(2g) ≈ ${fmt(vy * vy / 20)} m.`, "Max height uses only the vertical velocity: H = (v sin θ)² / 2g."); }
+    const vy = v * sn; return num(`A ball is launched from level ground at ${v} m/s at ${th}° above horizontal. How long is it in the air? (g = 10 m/s², sin 30° = 0.5, sin 60° ≈ 0.87)`, 2 * vy / 10,
+      [[vy / 10, "That's only the time to the peak. Double it."], [2 * v / 10, "Use the vertical component, v sin θ."], [2 * v * (th === 30 ? Math.sqrt(3) / 2 : .5) / 10, "Use sine for the vertical component, not cosine."]], "s",
+      `t = 2v sin θ / g = 2 × ${fmt(vy)} / 10 ≈ ${fmt(2 * vy / 10)} s.`, "Time of flight on level ground: t = 2v sin θ / g."); });
+  add("bern", "4B", "Bernoulli's equation", 3, 40, r => { const v1 = pick(r, range(1, 4)), k = pick(r, [2, 3]), v2 = v1 * k * k, dP = .5 * 1000 * (v2 * v2 - v1 * v1);
+    return num(`Water (ρ = 1000 kg/m³) flows at ${v1} m/s through a horizontal pipe that narrows to 1/${k} of its diameter. By how much does the pressure drop in the narrow section?`, dP,
+      [[.5 * 1000 * (v1 * k) ** 2, "Speed scales with area (diameter squared), and you need the difference in v²."], [.5 * 1000 * v2 * v2, "Subtract the original ½ρv₁² term."], [1000 * (v2 * v2 - v1 * v1), "Bernoulli uses ½ρv²."]], "Pa",
+      `Continuity: v₂ = ${v1} × ${k}² = ${v2} m/s. ΔP = ½ρ(v₂² − v₁²) = 500 × (${v2 * v2} − ${v1 * v1}) = ${fmt(dP)} Pa.`, "Combine continuity (Av = constant) with Bernoulli (P + ½ρv² = constant)."); });
+  add("graham", "4B", "Effusion", 3, 20, r => { const G = [["H₂", 2], ["He", 4], ["CH₄", 16], ["O₂", 32], ["CO₂", 44]]; let a, b; do { a = pick(r, G); b = pick(r, G); } while (a === b || a[1] > b[1]);
+    return num(`How many times faster does ${a[0]} (${a[1]} g/mol) effuse than ${b[0]} (${b[1]} g/mol) at the same temperature?`, Math.sqrt(b[1] / a[1]),
+      [[b[1] / a[1], "Graham's law uses the square root of the mass ratio."], [Math.sqrt(a[1] / b[1]), "Inverted. The lighter gas is faster."], [a[1] / b[1], "Inverted, and missing the square root."]], "×",
+      `Rate₁/Rate₂ = √(M₂/M₁) = √(${b[1]}/${a[1]}) ≈ ${fmt(Math.sqrt(b[1] / a[1]))}.`, "Graham's law: rate ∝ 1/√M. At the same T, average KE is equal, so lighter molecules move faster."); });
+  add("combo", "4C", "Circuits", 3, 1000, r => { const V = pick(r, [6, 12, 18, 24, 36]), R1 = pick(r, range(1, 10)), R2 = pick(r, [2, 3, 4, 6, 12]), R3 = pick(r, [2, 3, 4, 6, 12]), Rp = R2 * R3 / (R2 + R3), Rt = R1 + Rp;
+    return num(`A ${V} V battery drives a ${R1} Ω resistor in series with a parallel pair of ${R2} Ω and ${R3} Ω resistors. What total current leaves the battery?`, V / Rt,
+      [[V / (R1 + R2 + R3), "That treats all three as series. The pair is in parallel."], [V / Rp, "That leaves out the series resistor."], [V / (R1 + (R2 + R3) / 2), "Parallel resistance isn't the average."]], "A",
+      `R_parallel = ${R2}×${R3}/(${R2}+${R3}) = ${fmt(Rp)} Ω. R_total = ${R1} + ${fmt(Rp)} = ${fmt(Rt)} Ω. I = ${V}/${fmt(Rt)} ≈ ${fmt(V / Rt)} A.`, "Reduce parallel groups first, then add series resistances, then use I = V/R."); });
+  add("capser", "4C", "Capacitors", 3, 400, r => { const a = pick(r, range(1, 10)), b = pick(r, range(1, 10)), V = pick(r, range(2, 20, 2)), C = a * b / (a + b);
+    return num(`Capacitors of ${a} μF and ${b} μF are connected in series across ${V} V. How much charge is on each capacitor?`, C * V,
+      [[(a + b) * V, "Series capacitors combine like parallel resistors, not by adding."], [a * V, "That uses only one capacitor."], [C * V * V / 2, "That's energy, not charge."]], "μC",
+      `C_eq = (${a}×${b})/(${a}+${b}) = ${fmt(C)} μF. Q = C_eq V = ${fmt(C)} × ${V} = ${fmt(C * V)} μC, the same on each.`, "Series capacitors: 1/C = Σ1/Cᵢ, same charge on each. Parallel: C adds, same voltage."); });
+  add("electrolysis", "4C", "Electrolysis", 3, 200, r => { const [name, M, n] = pick(r, [["copper (Cu²⁺)", 63.5, 2], ["silver (Ag⁺)", 108, 1], ["zinc (Zn²⁺)", 65.4, 2]]), I = pick(r, range(1, 10)), tmin = pick(r, range(10, 100, 10)), mass = I * tmin * 60 * M / (n * 96485);
+    return num(`A current of ${I} A runs for ${tmin} minutes through a solution, plating ${name}. About how many grams of metal are deposited? (F ≈ 96,500 C/mol)`, mass,
+      [[I * tmin * M / (n * 96485), "Convert minutes to seconds first."], [I * tmin * 60 * M / 96485, "Divide by the number of electrons per ion (n)."], [I * tmin * 60 * M * n / 96485, "Divide by n. Don't multiply."]], "g",
+      `Q = It = ${I} × ${tmin * 60} s = ${I * tmin * 60} C. mol e⁻ = Q/F. Mass = (Q/F)(M/n) ≈ ${fmt(mass)} g.`, "Electrolysis: moles of metal = It/(nF). Watch the units: seconds and coulombs."); });
+  add("mirror", "4D", "Mirrors", 3, 30, r => { const f = pick(r, range(5, 30, 5)), k = pick(r, [1.5, 3, 4, .5]), d = f * k, di = 1 / (1 / f - 1 / d), m = -di / d;
+    return num(`An object sits ${d} cm in front of a concave mirror with focal length ${f} cm. What is the magnification?`, m,
+      [[-m, "The sign is flipped. A negative magnification means an inverted real image."], [di / f, "Magnification is −dᵢ/dₒ."], [d / di, "That's inverted. m = −dᵢ/dₒ."]], "",
+      `1/dᵢ = 1/${f} − 1/${d} → dᵢ ≈ ${fmt(di)} cm. m = −dᵢ/dₒ ≈ ${fmt(m)} (${m < 0 ? "inverted, real" : "upright, virtual"}, ${Math.abs(m) > 1 ? "enlarged" : "reduced"}).`, "m = −dᵢ/dₒ = hᵢ/hₒ. Negative = inverted (real). Positive = upright (virtual)."); });
+  add("doppler", "4D", "Doppler effect", 3, 40, r => { const f = pick(r, range(300, 1000, 100)), vs = pick(r, range(10, 40, 10)), toward = r() < .5, fp = f * 340 / (toward ? 340 - vs : 340 + vs);
+    return num(`An ambulance siren emits ${f} Hz and moves ${toward ? "toward" : "away from"} a stationary listener at ${vs} m/s. What frequency does the listener hear? (v_sound = 340 m/s)`, fp,
+      [[f * 340 / (toward ? 340 + vs : 340 - vs), toward ? "An approaching source raises the frequency. Use (v − v_s) in the denominator." : "A receding source lowers the frequency. Use (v + v_s) in the denominator."], [f, "Relative motion changes the observed frequency."], [f * (340 + (toward ? vs : -vs)) / 340, "That's the formula for a moving observer, not a moving source."]], "Hz",
+      `f' = f × v/(v ${toward ? "−" : "+"} v_s) = ${f} × 340/${toward ? 340 - vs : 340 + vs} ≈ ${fmt(fp)} Hz.`, "Doppler: f' = f (v ± v_obs)/(v ∓ v_src). Top signs apply when moving toward each other."); });
+  add("power_lens", "4D", "Lens power", 2, 20, r => { const fcm = pick(r, [10, 20, 25, 40, 50, -20, -25, -50, 100, -100]);
+    return num(`A lens has a focal length of ${fcm} cm. What is its power?`, 100 / fcm,
+      [[fcm / 100, "Power = 1/f in meters, not f itself."], [1 / fcm, "Convert cm to m first."], [-100 / fcm, "The sign is flipped. Converging lenses (+f) have positive power."]], "D",
+      `P = 1/f(m) = 1/${fmt(fcm / 100)} = ${fmt(100 / fcm)} diopters.`, "Power (diopters) = 1/f in meters. Converging is +, diverging is −. Lenses in contact add their powers."); });
+  add("decay", "4E", "Nuclear decay", 3, 40, r => { const Z = pick(r, range(84, 94)), A = pick(r, range(210, 240, 2)), na = pick(r, [1, 2, 3]), nb = pick(r, [0, 1, 2]);
+    const z2 = Z - 2 * na + nb, a2 = A - 4 * na, lab = (z, a) => `Z = ${z}, A = ${a}`;
+    const o = [lab(z2, a2)], w = [`Each α: Z −2, A −4. Each β⁻: Z +1, A same. ${na} α and ${nb} β⁻: Z = ${Z} − ${2 * na} + ${nb} = ${z2}, A = ${A} − ${4 * na} = ${a2}.`];
+    for (const [x, y] of [[lab(Z - 2 * na - nb, a2), "β⁻ decay raises Z by 1. It doesn't lower it."], [lab(z2, A - 2 * na), "Each α removes 4 mass units (2p + 2n), not 2."], [lab(Z - na + nb, A - 4 * na), "Each α removes 2 protons, not 1."], [lab(z2 + 1, a2), "Recount the β⁻ decays."], [lab(z2 - 1, a2), "Recount the β⁻ decays: each one adds a proton."], [lab(z2, a2 + 4), "Recount the α decays: each removes 4 mass units."], [lab(z2 + 2, a2 + 4), "One α decay too few."]]) if (o.length < 4 && !o.includes(x)) { o.push(x); w.push(y); }
+    return txt(`A nucleus with Z = ${Z} and A = ${A} undergoes ${na} alpha decay${na > 1 ? "s" : ""} and ${nb} beta-minus decay${nb === 1 ? "" : "s"}. What is the product?`, o, w, "α: ⁴He out (Z−2, A−4). β⁻: n → p + e⁻ (Z+1). β⁺: p → n (Z−1). γ: no change."); });
+  add("weakacid", "5A", "Weak acids", 3, 9, r => { const pKa = pick(r, [4, 5, 6]), C = pick(r, [1, .1, .01]), ph = (pKa - Math.log10(C)) / 2;
+    return num(`What is the pH of a ${fmt(C)} M solution of a weak acid with Ka = 1 × 10⁻${SUP[String(pKa)]}? (Assume x is small.)`, +ph.toFixed(2),
+      [[+(-Math.log10(C)).toFixed(2), "That treats it as a strong acid. Weak acids barely dissociate."], [pKa, "pH = pKa only in a buffer with equal acid and base."], [+(pKa - Math.log10(C)).toFixed(2), "Take the square root: [H⁺] = √(Ka·C), so divide by 2."]], "",
+      `[H⁺] = √(Ka·C) = √(10⁻${SUP[String(pKa)]} × ${fmt(C)}), so pH = ½(pKa − log C) = ${ph.toFixed(2)}.`, "Weak acid: [H⁺] ≈ √(Ka·C). Valid when dissociation is under about 5%."); });
+  add("ksp", "5A", "Solubility", 3, 8, r => { const [form, Ksp, s, f] = pick(r, [["AgCl (AB)", "1.0 × 10⁻¹⁰", 1e-5, "s = √Ksp"], ["BaSO₄ (AB)", "1.0 × 10⁻¹⁰", 1e-5, "s = √Ksp"], ["CaF₂ (AB₂)", "4.0 × 10⁻¹¹", 2.15e-4, "s = (Ksp/4)^(1/3)"], ["PbI₂ (AB₂)", "4.0 × 10⁻⁹", 1e-3, "s = (Ksp/4)^(1/3)"], ["Mg(OH)₂ (AB₂)", "4.0 × 10⁻¹²", 1e-4, "s = (Ksp/4)^(1/3)"]]);
+    const ab2 = form.includes("AB₂");
+    return num(`${form} has Ksp = ${Ksp}. What is its molar solubility in pure water?`, s,
+      ab2 ? [[Math.sqrt(4 * s ** 3), "For AB₂, Ksp = s(2s)² = 4s³, not s²."], [Math.cbrt(4 * s ** 3), "Divide Ksp by 4 before taking the cube root."], [s * 2, "That's [B⁻], not the molar solubility."]] : [[s * s, "That's Ksp itself. Take the square root."], [s / 2, "For AB, Ksp = s², so s = √Ksp."], [Math.cbrt(s * s), "AB salts use a square root, not a cube root."]], "M",
+      `${ab2 ? "Ksp = s(2s)² = 4s³" : "Ksp = s²"} → ${f} ≈ ${fmt(s)} M.`, "Write the dissolution, set up s with the coefficients, then solve. Common ions lower s."); });
+  add("gk", "5E", "Free energy and K", 3, 9, r => { const n = pick(r, [-3, -2, -1, 1, 2, 3, 4, 5, 6]), G = -5.7 * n;
+    return num(`At 298 K, a reaction has K = 1 × 10${n < 0 ? "⁻" : ""}${String(Math.abs(n)).split("").map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")}. What is ΔG° approximately? (2.303RT ≈ 5.7 kJ/mol)`, +G.toFixed(1),
+      [[+(-G).toFixed(1), "Sign error. K > 1 means ΔG° < 0."], [+(-5.7 * n * 2.303).toFixed(1), "5.7 kJ/mol already includes the 2.303 factor."], [n, "Multiply log K by −5.7 kJ/mol."]], "kJ/mol",
+      `ΔG° = −2.303RT log K ≈ −5.7 × ${n} = ${G.toFixed(1)} kJ/mol.`, "ΔG° = −RT ln K. Each factor of 10 in K ≈ 5.7 kJ/mol at 25 °C."); });
+  add("tcross", "5E", "Spontaneity", 3, 200, r => { const H = pick(r, range(10, 100, 10)), Sv = pick(r, range(50, 300, 25)), T = 1000 * H / Sv;
+    return num(`A reaction has ΔH = +${H} kJ/mol and ΔS = +${Sv} J/(mol·K). Above what temperature is it spontaneous?`, T,
+      [[H / Sv, "Convert kJ to J (×1000) before dividing."], [Sv / H, "Inverted. T = ΔH/ΔS."], [T - 273, "That converts to °C, but the question asks for kelvin."]], "K",
+      `ΔG = 0 when T = ΔH/ΔS = ${H * 1000} J / ${Sv} J/K ≈ ${fmt(T)} K. Above this, the −TΔS term wins.`, "Crossover temperature: T = ΔH/ΔS (matching units). Applies when ΔH and ΔS have the same sign."); });
+  add("halfk", "5E", "First-order kinetics", 2, 30, r => { const k = pick(r, [.001, .002, .005, .01, .02, .05, .1, .2, .5, .693]), u = pick(r, ["s⁻¹", "min⁻¹", "h⁻¹"]);
+    return num(`A first-order reaction has rate constant k = ${k} ${u}. What is its half-life?`, .693 / k,
+      [[1 / k, "Use ln 2 / k, not 1/k."], [k / .693, "Inverted."], [.693 * k, "Divide by k. Don't multiply."]], u.replace("⁻¹", ""),
+      `t½ = ln 2 / k = 0.693 / ${k} ≈ ${fmt(.693 / k)} ${u.replace("⁻¹", "")}.`, "First-order t½ = 0.693/k, independent of concentration."); });
   const BY = Object.fromEntries(T.map(t => [t.id, t]));
   function make(id, seed){
     const t = BY[id]; if (!t) return null;
