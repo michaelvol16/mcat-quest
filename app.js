@@ -96,9 +96,9 @@ const SKINS = ["#f3cfa8","#d9a273","#a86b45","#6e4128"];
 
 /* ---------------- Sound ---------------- */
 let AC;
-/* iPhone: make audio play like media (ignores the silent switch, like a game or video) */
+/* iPhone: "ambient" audio mixes with other apps, follows the silent switch, and does not show a Now Playing / Dynamic Island card */
 function audioInit(){
-  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch(e){}
+  try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch(e){}
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== "running") AC.resume(); } catch(e){}
 }
 function sfx(t){
