@@ -12,7 +12,7 @@ const SEC = {
     stages:["General Chemistry","Organic Chemistry","Mechanics & Fluids","Circuits, Waves & Light","Boss: The Reactor Core"],
     foes:["Proton Imp","Carbocation Crab","Momentum Mule","Volt Viper","The Reactor Core"]},
   cars:{name:"CARS",world:"Library Ruins",c:"#4fb3ff",grad:"linear-gradient(160deg,#9ad6ff,#4f9dff)",blurb:"Read the passage, then battle its questions",
-    stages:["On Restoration","What the Line Teaches","The Uses of Boredom","The Myth of the Unrehearsed","Gifts and Debts","Boss: Maps and Their Silences"],
+    stages:["Hall of Echoes","Reading Room","Archive Vault","Scriptorium","Map Room","Boss: The Grand Library"],
     foes:["Varnish Wisp","Queue Specter","Boredom Blob","Improv Imp","Gift Goblin","The Cartographer"]},
   bio:{name:"Bio/Biochem",world:"Cell Jungle",c:"#3ddc84",grad:"linear-gradient(160deg,#9cf0b8,#2fbf71)",blurb:"Biochem, genetics, cells and organ systems",
     stages:["Enzymes & Metabolism","Molecular Bio & Genetics","Cells & Microbes","Organ Systems","Boss: The Mito Titan"],
@@ -46,9 +46,12 @@ const metaHTML = (q, right = "") => `<div class="qmeta"><span class="tags">${tag
 const dOK = q => S.diff === "mix" || q.d === +S.diff;
 function sciencePool(sec, nGen = 60){
   const secs = sec === "all" ? ["chem","bio","psy"] : [sec];
-  const bank = QB.filter(q => secs.includes(q.s) && dOK(q));
+  const bank = fresh(QB.filter(q => secs.includes(q.s) && dOK(q)), 9999);
   const gen = secs.includes("chem") ? GEN.sample(nGen, S.diff === "mix" ? {} : {d:+S.diff}) : [];
-  return shuffle(bank.concat(gen));
+  const out = []; let gi = 0;
+  bank.forEach((q, i) => { out.push(q); if (gen.length && i % 3 === 2 && gi < gen.length) out.push(gen[gi++]); });
+  while (gi < gen.length && out.length < 40) out.push(gen[gi++]);
+  return out;
 }
 const diffChips = () => `<div class="chips">${[["mix","Mixed"],["1","Easy"],["2","Medium"],["3","Hard"]].map(([k, l]) => `<button class="chip diffc d${k}" data-diff="${k}" aria-pressed="${String(S.diff) === k}">${l}</button>`).join("")}</div>`;
 const nStages = s => SEC[s].stages.length;
@@ -311,7 +314,7 @@ SCREENS.world = s => {
 };
 function stageCard(s, i){
   const W = SEC[s], st = i + 1, k = S.stages[stageKey(s, st)] || {}, un = unlocked(s, st), boss = st === nStages(s), c = document.getElementById("stagecard"); if (!c) return;
-  c.innerHTML = `<div class="scard"><div class="sfoe" data-s="${s}"><div class="idle">${enemySVG(s, i, boss)}</div></div><div class="sp"><div class="small" style="color:${W.c};font-weight:900">${boss ? "BOSS STAGE" : "Stage " + st}</div><b style="font-size:18px">${esc(W.stages[i])}</b><div class="small muted">vs ${esc(W.foes[i])} · ${QB.filter(q => q.s === s && q.st === st).length} questions</div><div class="stars">${[1,2,3].map(n => `<span class="${(k.stars || 0) >= n ? "" : "off"}">★</span>`).join("")}</div></div></div>
+  c.innerHTML = `<div class="scard"><div class="sfoe" data-s="${s}"><div class="idle">${enemySVG(s, i, boss)}</div></div><div class="sp"><div class="small" style="color:${W.c};font-weight:900">${boss ? "BOSS STAGE" : "Stage " + st}</div><b style="font-size:18px">${esc(W.stages[i])}</b><div class="small muted">vs ${esc(W.foes[i])} · ${s === "cars" ? "a new passage each time" : "6 fresh questions each time"}</div><div class="stars">${[1,2,3].map(n => `<span class="${(k.stars || 0) >= n ? "" : "off"}">★</span>`).join("")}</div></div></div>
   ${un ? `<button class="btn" data-stage="${s}|${st}" style="width:100%;margin-top:10px">${k.done ? "Replay battle" : "Fight!"}</button>` : `<button class="btn ghost" disabled style="width:100%;margin-top:10px">Clear stage ${st - 1} to unlock</button>`}`;
 }
 function walkTo(s, i){
@@ -325,7 +328,7 @@ function walkTo(s, i){
 /* ---------- Campaign battle ---------- */
 function startStage(s, st){
   clearTimers(); closeSheet(); screen = "battle";
-  const qs = QB.filter(q => q.s === s && q.st === st);
+  const qs = stageQuestions(s, st); markServed(qs); save();
   R = {kind:"camp", s, st, list:(s === "cars" ? qs : shuffle(qs.slice())).map(prep), i:0, hearts:3, combo:0, correct:0, xp:0, coins:0, done:false, boss: st === nStages(s), meter:0, shield:false, special:false, used:false, gone:[], t0:performance.now()};
   renderBattle(); enter();
   MUSIC.play(R.boss ? "boss" : s);
@@ -336,7 +339,7 @@ function renderBattle(){
   const cur = R.list[R.i], sec = R.rush ? cur.q.s : R.s, W = SEC[sec], seg = R.rush ? R.list.filter(x => x.q.s === sec) : R.list;
   const n = R.list.length, hp = seg.length - seg.filter(x => x.ok).length, big = R.boss || R.rush;
   const foeIdx = R.rush ? W.foes.length - 1 : R.st - 1;
-  app.innerHTML = top(R.rush ? `Boss Rush · ${ORDER.indexOf(sec) + 1}/4` : esc(W.stages[R.st - 1]), R.rush ? "home" : "world:" + R.s, `<span class="pill">${R.i + 1}/${n}</span>`) + `
+  app.innerHTML = top(R.rush ? `Boss Rush · ${ORDER.indexOf(sec) + 1}/4` : esc(W.stages[R.st - 1]) + (cur.q.p ? `<div class="small muted" style="font-weight:800">${esc(PASS[cur.q.p].title)}</div>` : ""), R.rush ? "home" : "world:" + R.s, `<span class="pill">${R.i + 1}/${n}</span>`) + `
   <div class="arena ${big ? "boss" : ""} ${R.rage ? "rage" : ""}" id="arena" style="background:${W.grad}">
     ${ambHTML(sec)}
     <div class="floor"></div>
@@ -482,6 +485,39 @@ function endStage(win){
     </div></div>`, () => go("world", R.s)), 1100);
 }
 
+/* ---------- Fresh question sets: least-seen first, recent ones held back ---------- */
+function markServed(qs){ S.recent = (S.recent || []).concat(qs.map(q => q.id)).slice(-240); }
+function fresh(pool, n){
+  const recent = new Set(S.recent || []);
+  const score = q => ((S.seen[q.id] || {}).n || 0) + (recent.has(q.id) ? 50 : 0) + Math.random() * .95;
+  return pool.map(q => [score(q), q]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
+}
+function freshPassage(pool){
+  const pp = S.pplay || {}, recent = new Set(S.recentP || []);
+  const ids = [...new Set(pool.map(q => q.p))];
+  return ids.map(p => [(pp[p] || 0) + (recent.has(p) ? 50 : 0) + Math.random() * .95, p]).sort((a, b) => a[0] - b[0])[0]?.[1];
+}
+function usePassage(p){ S.pplay = S.pplay || {}; S.pplay[p] = (S.pplay[p] || 0) + 1; S.recentP = (S.recentP || []).concat(p).slice(-8); }
+const STAGE_CATS = {bio:[["1A","1D"],["1B","1C"],["2A","2B","2C"],["3A","3B"],null], chem:[["4E","5A","5B"],["5C","5D"],["4A","4B"],["4C","4D"],null], psy:[["6A","7A"],["6B","7C"],["6C","7A","8A"],["7B","8B","8C"],["9A","9B","10A","RM"]]};
+const RAMP = {1:[1,1,1,1,2,2], 2:[1,1,2,2,2,3], 3:[1,2,2,2,3,3], 4:[2,2,2,3,3,3], 5:[2,3,3,3,3,3]};
+const GEN_STAGE = {1:["4E","5A"], 3:["4A","4B"], 4:["4C","4D"], 5:["5E","4A","4C","5A"]};
+function stageQuestions(s, st){
+  if (s === "cars") {
+    const pool = QB.filter(q => q.s === "cars"), boss = st === nStages(s);
+    const p = freshPassage(boss ? pool.filter(q => q.d >= 2) : pool); usePassage(p);
+    return pool.filter(q => q.p === p);
+  }
+  const cats = STAGE_CATS[s][st - 1], base = QB.filter(q => q.s === s && (!cats || cats.includes(q.c)));
+  const ramp = RAMP[Math.min(st, 5)], picked = [];
+  if (s === "chem" && GEN_STAGE[st]) { const c = pickOne(GEN_STAGE[st]); const g = GEN.sample(1, {c, d:ramp[ramp.length - 1]})[0] || GEN.sample(1, {c})[0]; if (g) picked.push(g); }
+  for (const d of ramp.slice(picked.length)) {
+    const left = base.filter(q => !picked.includes(q));
+    const q = fresh(left.filter(q => q.d === d), 1)[0] || fresh(left, 1)[0];
+    if (q) picked.push(q);
+  }
+  return picked;
+}
+
 /* ---------- Battle effects ---------- */
 const AMB = {chem:{n:9,html:i => `<span class="amb" style="left:${5 + Math.random() * 90}%;width:${6 + i % 4 * 4}px;height:${6 + i % 4 * 4}px;border-radius:50%;border:2px solid #fff9;--sway:${-20 + Math.random() * 40}px;animation-duration:${3 + Math.random() * 3}s;animation-delay:${-Math.random() * 5}s"></span>`},
   bio:{n:9,html:i => `<span class="amb" style="left:${5 + Math.random() * 90}%;width:${8 + i % 3 * 3}px;height:${5 + i % 3 * 2}px;border-radius:60% 0;background:#145a34aa;--sway:${-40 + Math.random() * 80}px;animation-duration:${4 + Math.random() * 3}s;animation-delay:${-Math.random() * 6}s"></span>`},
@@ -529,7 +565,12 @@ function confetti(n = 120){
 function startRush(){
   clearTimers(); closeSheet(); screen = "battle";
   const list = [];
-  ORDER.forEach(s => { const qs = QB.filter(q => q.s === s && q.st === nStages(s)); (s === "cars" ? qs : shuffle(qs.slice())).forEach(q => list.push(prep(q))); });
+  ORDER.forEach(s => {
+    let qs;
+    if (s === "cars") { const pool = QB.filter(q => q.s === "cars" && q.d >= 2); const p = freshPassage(pool); usePassage(p); qs = QB.filter(q => q.s === "cars" && q.p === p); }
+    else { const hard = QB.filter(q => q.s === s && q.d === 3); qs = fresh(hard, s === "chem" ? 4 : 6); if (s === "chem") qs = qs.concat(GEN.sample(2, {d:3})); qs = shuffle(qs); }
+    markServed(qs); qs.forEach(q => list.push(prep(q)));
+  }); save();
   R = {kind:"camp", rush:true, s:"chem", st:0, list, i:0, hearts:5, maxH:5, combo:0, correct:0, xp:0, coins:0, done:false, boss:false, meter:0, shield:false, special:false, used:false, gone:[], t0:performance.now(), downs:0};
   renderBattle(); enter(); MUSIC.play("boss");
   if (list[0].q.p) openPassage(list[0].q.p, true);
@@ -573,15 +614,18 @@ SCREENS.daily = () => {
   <div class="card center" style="padding:20px">
     <div style="width:70px;margin:0 auto">${ICON.daily}</div>
     <h2 style="font-size:28px;margin-top:8px">${done == null ? "Today's 5 questions" : "Done today: " + done + "/5"}</h2>
-    <p class="muted">${done == null ? "Same 5 questions all day, mixed from Chem/Phys, Bio/Biochem and Psych/Soc. Rewards: 5 coins and 10 XP per right answer, plus a free power-up for a perfect 5/5." : "Nice. A new challenge unlocks at midnight. You can replay today's set for practice (no rewards)."}</p>
-    <button class="btn" data-act="dailyGo" style="width:100%">${done == null ? "Start today's challenge" : "Practice today's set"}</button>
+    <p class="muted">${done == null ? "Same 5 questions all day, mixed from Chem/Phys, Bio/Biochem and Psych/Soc. Rewards: 5 coins and 10 XP per right answer, plus a free power-up for a perfect 5/5." : "Nice. A new challenge unlocks at midnight. You can practice with a fresh set of 5 (no rewards)."}</p>
+    <button class="btn" data-act="dailyGo" style="width:100%">${done == null ? "Start today's challenge" : "Practice with a fresh set"}</button>
   </div>
   <div class="sect">Last 14 days</div>
   <div class="card">${calendarHTML()}</div>`;
 };
 function startDaily(){
   const t = dkey(new Date());
-  startQuiz({mode:"daily", title:"Daily Challenge", back:"daily", list:dailyList(t).map(prep), practice: S.daily[t] != null, onEnd: r => {
+  const practice = S.daily[t] != null, today = dailyList(t);
+  const set = practice ? ["chem","bio","psy","bio","chem"].map((s, i) => fresh(QB.filter(q => q.s === s && !today.includes(q)), 5)[i]) : today;
+  if (practice) markServed(set);
+  startQuiz({mode:"daily", title:practice ? "Daily practice" : "Daily Challenge", back:"daily", list:set.map(prep), practice, onEnd: r => {
     let extra = "";
     if (!r.practice) {
       S.daily[t] = r.right; S.coins += 5 * r.right; addXP(10 * r.right);
@@ -639,14 +683,15 @@ function startTrain(){
   let bank = QB.filter(q => q.s === trSec && (trCat === "all" || q.c === trCat) && dOK(q));
   let list;
   if (trSec === "cars") {
-    const ps = shuffle([...new Set(bank.map(q => q.p))]); list = [];
+    const pp = S.pplay || {}, ps = [...new Set(bank.map(q => q.p))].map(p => [(pp[p] || 0) + Math.random(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]); list = [];
     for (const p of ps) { const qs = bank.filter(q => q.p === p); if (list.length && list.length + qs.length > trLen) break; list.push(...qs); }
   } else {
     const gen = trSec === "chem" && trGen ? GEN.sample(trLen, Object.assign(S.diff === "mix" ? {} : {d:+S.diff}, trCat === "all" ? {} : {c:trCat})) : [];
-    const mix = shuffle(bank).slice(0, trSec === "chem" && trGen ? Math.ceil(trLen / 2) : trLen);
+    const mix = fresh(bank, trSec === "chem" && trGen ? Math.ceil(trLen / 2) : trLen);
     list = shuffle(mix.concat(gen)).slice(0, trLen);
   }
   if (!list.length) return toast("Nothing matches those filters yet");
+  markServed(list); if (trSec === "cars") [...new Set(list.map(q => q.p))].forEach(usePassage); save();
   startQuiz({mode:"train", title:"Training Grounds", back:"train", list:list.map(prep), onEnd: r => {
     const xp = r.right * 8, coins = r.right * 2; addXP(xp); S.coins += coins; save(); sfx("win"); MUSIC.play("victory"); if (r.right === r.list.length) confetti(120);
     const byC = {}; r.list.forEach(x => { const k = x.q.c; byC[k] = byC[k] || {n:0, c:0}; byC[k].n++; if (x.ok) byC[k].c++; });
@@ -671,7 +716,10 @@ SCREENS.dxMenu = () => {
 };
 function startDx(){
   clearTimers(); closeSheet(); screen = "dx";
-  R = {kind:"dx", cases:shuffle(CASES.slice()).slice(0, 5).map(c => ({c, cur:prep({q:c.t, o:c.o, a:0, w:c.w, k:c.k, s:"bio", t:"Diagnosis"})})), i:0, shown:1, score:0, solved:0, done:false};
+  S.cplay = S.cplay || {};
+  const picks = CASES.map((c, i) => [(S.cplay[i] || 0) + Math.random() * .95, c, i]).sort((a, b) => a[0] - b[0]).slice(0, 5);
+  picks.forEach(x => S.cplay[x[2]] = (S.cplay[x[2]] || 0) + 1); save();
+  R = {kind:"dx", cases:shuffle(picks.map(x => x[1])).map(c => ({c, cur:prep({q:c.t, o:c.o, a:0, w:c.w, k:c.k, s:"bio", t:"Diagnosis"})})), i:0, shown:1, score:0, solved:0, done:false};
   renderDx(); enter(); MUSIC.play("cars");
 }
 function renderDx(){
@@ -716,12 +764,15 @@ SCREENS.huntMenu = () => {
     <h2 style="font-size:28px;margin-top:8px">Find the proof</h2>
     <p class="muted">Each clue asks for evidence. Tap the sentence in the passage that proves it. First try earns 3 gems, second try 1. This trains the core CARS skill: going back to the text.</p>
   </div>
-  <div class="sect">Pick a passage</div>
-  <div class="stack">${ids.map(id => `<button class="mode" data-hunt="${id}"><div class="mi" style="background:#1d4f7a">${ICON.hunt}</div><div><b>${esc(PASS[id].title)}</b><span>${esc(PASS[id].kind)} · 3 clues</span></div><span class="pill" style="color:var(--gold)">${S.best.hunt[id] || 0}/9</span></button>`).join("")}</div>`;
+  <button class="btn" data-hunt="random" style="width:100%;margin-bottom:12px">Surprise me: a passage I haven't hunted lately</button>
+  <div class="sect">Or pick a passage</div>
+  <div class="stack">${ids.map(id => `<button class="mode" data-hunt="${id}"><div class="mi" style="background:#1d4f7a">${ICON.hunt}</div><div><b>${esc(PASS[id].title)}</b><span>${esc(PASS[id].kind)} · ${HUNTS.filter(h => h.p === id).length} clues</span></div><span class="pill" style="color:var(--gold)">${S.best.hunt[id] || 0}/${HUNTS.filter(h => h.p === id).length * 3}</span></button>`).join("")}</div>`;
 };
 function startHunt(p){
   clearTimers(); closeSheet(); screen = "hunt";
-  R = {kind:"hunt", p, list:HUNTS.filter(h => h.p === p), i:0, tries:0, gems:0, done:false};
+  if (p === "random") { const ids = [...new Set(HUNTS.map(h => h.p))]; p = ids.map(x => [((S.pplay || {})["h:" + x] || 0) + Math.random() * .95, x]).sort((a, b) => a[0] - b[0])[0][1]; }
+  S.pplay = S.pplay || {}; S.pplay["h:" + p] = (S.pplay["h:" + p] || 0) + 1; save();
+  R = {kind:"hunt", p, list:shuffle(HUNTS.filter(h => h.p === p)), i:0, tries:0, gems:0, done:false};
   renderHunt(); enter(); MUSIC.play("cars");
 }
 function renderHunt(){
@@ -766,12 +817,14 @@ SCREENS.matchMenu = () => {
     <h2 style="font-size:28px;margin-top:8px">Pair them up</h2>
     <p class="muted">Tap a term, then its match. Six pairs, 45 seconds. A wrong pair costs 3 seconds. Combos boost your score, and leftover time adds a bonus.</p>
   </div>
-  <div class="sect">Pick a set</div>
+  <button class="btn" data-match="-1" style="width:100%;margin-bottom:12px">Mixed bag: random pairs from every set</button>
+  <div class="sect">Or pick a set <span class="small muted">6 random pairs each round</span></div>
   <div class="worlds">${MATCH.map((m, i) => `<button class="world" data-match="${i}" style="background:${SEC[m.c].grad};min-height:96px"><div class="wn" style="font-size:17px">${esc(m.n)}</div><div class="wp">Best: ${S.best.match[i] || 0}</div></button>`).join("")}</div>`;
 };
 function startMatch(i){
   clearTimers(); closeSheet(); screen = "match";
-  const m = MATCH[i], idx = m.pairs.map((_, k) => k);
+  const src = i === -1 ? {n:"Mixed bag", c:"psy", pairs:shuffle(MATCH.flatMap(x => shuffle(x.pairs.slice()).slice(0, 2))).slice(0, 6)} : MATCH[i];
+  const m = {n:src.n, c:src.c, pairs:shuffle(src.pairs.slice()).slice(0, 6)}, idx = m.pairs.map((_, k) => k);
   R = {kind:"match", mi:i, m, L:shuffle(idx.slice()), Rt:shuffle(idx.slice()), sel:null, got:[], combo:0, score:0, end:performance.now() + 45000, over:false};
   app.innerHTML = top("Match Blitz", "matchMenu", `<span class="pill" id="mscore">0</span><span class="pill" id="tleft">45s</span>`) + `
   <div class="timer"><i id="tbar" style="width:100%"></i></div>
@@ -859,7 +912,7 @@ SCREENS.rapidMenu = () => {
 };
 function startRapid(){
   clearTimers(); screen = "rapid";
-  const pool = sciencePool(rapidSec, 80);
+  const pool = sciencePool(rapidSec, 80); markServed(pool.slice(0, 30)); save();
   if (!pool.length) { toast("No questions at that difficulty for this section yet"); return go("rapidMenu"); }
   R = {kind:"rapid", pool, pi:0, t:60, score:0, combo:0, best:0, right:0, total:0, misses:[], end:performance.now() + 60000, lock:false};
   rapidQ(); MUSIC.play("rapid");
@@ -1015,7 +1068,7 @@ SCREENS.parkourMenu = () => {
 };
 function startParkour(){
   clearTimers(); screen = "parkour";
-  const pool = sciencePool(pkSec, 20).slice(0, 5);
+  const pool = shuffle(sciencePool(pkSec, 20).slice(0, 5)); markServed(pool); save();
   if (pool.length < 5) { toast("Not enough questions at that difficulty yet"); return go("parkourMenu"); }
   R = {kind:"pk", list:pool.map(prep), i:0, right:0, coins:0, done:false, chase:pkChase, hearts:3};
   renderParkour(); enter(); MUSIC.play("run");
@@ -1338,6 +1391,17 @@ function onClick(e){
 }
 
 /* ---------------- Boot ---------------- */
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("message", e => {
+    const d = e.data || {}; if (d.type !== "offline-status") return;
+    let st = {}; try { st = JSON.parse(localStorage.getItem("mcatquest.offline") || "{}"); } catch (_) {}
+    const ok = d.missing.length === 0;
+    if (ok && !st.ok) toast("Saved for offline play ✓");
+    if (!ok && navigator.onLine) toast("Offline save incomplete: " + d.missing.length + " file(s) missing on the site");
+    try { localStorage.setItem("mcatquest.offline", JSON.stringify({ok})); } catch (_) {}
+  });
+  navigator.serviceWorker.ready.then(reg => setTimeout(() => { const w = navigator.serviceWorker.controller || reg.active; w && w.postMessage("offline-check"); }, 2500)).catch(() => {});
+}
 go("home");
 })();
