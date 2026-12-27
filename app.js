@@ -217,8 +217,19 @@ function enter(){ app.classList.remove("enter"); void app.offsetWidth; app.class
 const top = (title, back = "home", right = "") => `<div class="top"><button class="iconbtn" data-go="${back}" aria-label="Back">‹</button><div class="title sp">${title}</div>${right}</div>`;
 
 /* ---------------- Sheets ---------------- */
-function openSheet(html, onClose){ closeSheet(); const el = document.createElement("div"); el.className = "sheet"; el.innerHTML = `<div class="in" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`; el.addEventListener("click", e => { if (e.target === el) { closeSheet(); onClose && onClose(); } }); document.body.appendChild(el); return el; }
-function closeSheet(){ document.querySelectorAll(".sheet").forEach(s => s.remove()); }
+function openSheet(html, onClose){ closeSheet(); const el = document.createElement("div"); el.className = "sheet"; el.innerHTML = `<div class="in" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  // Sheets with their own close button close on an outside tap. Result sheets (Next, Finish, Retry...) only tuck away,
+  // leaving a "Continue" button so you can look at the page behind them and then carry on.
+  const closable = !!el.querySelector('[data-act="closesheet"]');
+  el.addEventListener("click", e => { if (e.target !== el) return; if (closable) { closeSheet(); onClose && onClose(); } else peekSheet(el); });
+  document.body.appendChild(el); return el; }
+function peekSheet(el){
+  el.style.display = "none";
+  let b = document.querySelector(".sheetpeek");
+  if (!b) { b = document.createElement("button"); b.className = "sheetpeek"; b.type = "button"; b.textContent = "Continue ›"; document.body.appendChild(b); }
+  b.onclick = () => { b.remove(); el.style.display = ""; };
+}
+function closeSheet(){ document.querySelectorAll(".sheet, .sheetpeek").forEach(s => s.remove()); }
 function openPassage(pid, first){
   const P = PASS[pid]; if (!P) return;
   openSheet(`<p class="small muted" style="margin:0 0 4px;font-weight:800">${esc(P.kind)} passage · untimed</p><h2 style="font-size:26px;margin-bottom:14px">${esc(P.title)}</h2>
