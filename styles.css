@@ -90,9 +90,10 @@
 /* ---------- Sheets / modals ---------- */
 .sheet{position:fixed;inset:0;z-index:40;background:#0009;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
 @keyframes fade{from{opacity:0}}
-.sheet .in{background:var(--bg2);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);animation:up .28s ease-out}
+.sheet .in{overscroll-behavior:contain;will-change:transform;background:var(--bg2);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);animation:up .28s ease-out}
 @keyframes up{from{transform:translateY(40px)}}
-.sheet .grab{width:44px;height:5px;border-radius:9px;background:#4a6e71;margin:-6px auto 12px}
+.sheet .grabzone{position:sticky;top:-18px;z-index:2;margin:-18px -18px 6px;padding:12px 0 14px;cursor:grab;touch-action:none;background:linear-gradient(var(--bg2) 70%,transparent)}
+.sheet .grab{width:48px;height:6px;border-radius:9px;background:#5d8487;margin:0 auto}
 .passage p{font-family:"New York",ui-serif,Georgia,serif;font-size:17px;line-height:1.65;margin:0 0 14px;position:relative;padding-left:24px}
 .passage p span{position:absolute;left:0;top:3px;font:900 12px ui-rounded,system-ui,sans-serif;color:var(--gold)}
 .center{text-align:center}

@@ -217,17 +217,54 @@ function enter(){ app.classList.remove("enter"); void app.offsetWidth; app.class
 const top = (title, back = "home", right = "") => `<div class="top"><button class="iconbtn" data-go="${back}" aria-label="Back">‹</button><div class="title sp">${title}</div>${right}</div>`;
 
 /* ---------------- Sheets ---------------- */
-function openSheet(html, onClose){ closeSheet(); const el = document.createElement("div"); el.className = "sheet"; el.innerHTML = `<div class="in" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+function openSheet(html, onClose){ closeSheet(); const el = document.createElement("div"); el.className = "sheet"; el.innerHTML = `<div class="in" role="dialog" aria-modal="true"><div class="grabzone" aria-label="Drag down to close"><div class="grab"></div></div>${html}</div>`;
   // Sheets with their own close button close on an outside tap. Result sheets (Next, Finish, Retry...) only tuck away,
   // leaving a "Continue" button so you can look at the page behind them and then carry on.
   const closable = !!el.querySelector('[data-act="closesheet"]');
-  el.addEventListener("click", e => { if (e.target !== el) return; if (closable) { closeSheet(); onClose && onClose(); } else peekSheet(el); });
-  document.body.appendChild(el); return el; }
+  const dismiss = () => { if (closable) { const cb = el.querySelector('[data-act="closesheet"]'); cb ? cb.click() : closeSheet(); onClose && onClose(); } else peekSheet(el); };
+  el.addEventListener("click", e => { if (e.target === el) dismiss(); });
+  document.body.appendChild(el); sheetDrag(el, dismiss); return el; }
+/* Drag the sheet down by its handle (or by its content when scrolled to the top). It follows your finger,
+   can be dragged back up, and only closes when you let go far enough down or with a quick flick. */
+function sheetDrag(el, dismiss){
+  const box = el.querySelector(".in"), zone = el.querySelector(".grabzone");
+  let y0 = 0, dy = 0, fromZone = false, armed = false, dragging = false, hist = [];
+  const set = (d, anim) => { box.style.transition = anim ? "transform .22s ease-out" : "none"; box.style.transform = d ? `translateY(${d}px)` : ""; el.style.backgroundColor = `rgba(0,0,0,${0.56 * Math.max(0, 1 - d / (box.offsetHeight || 1))})`; };
+  const start = (y, target) => { fromZone = !!(zone && zone.contains(target)); armed = fromZone || box.scrollTop <= 0; y0 = y; dy = 0; dragging = false; hist = [[performance.now(), y]]; };
+  const move = (y, ev) => {
+    if (!armed) return;
+    const d = y - y0;
+    if (!dragging) {
+      if (fromZone ? Math.abs(d) > 3 : (d > 6 && box.scrollTop <= 0)) { dragging = true; box.style.animation = "none"; y0 = y; }
+      else { if (!fromZone && d < -6) armed = false; return; }
+    }
+    dy = Math.max(0, y - y0); set(dy, false);
+    hist.push([performance.now(), y]); if (hist.length > 6) hist.shift();
+    if (ev && ev.cancelable) ev.preventDefault();
+  };
+  const end = () => {
+    if (!dragging) { armed = false; return; }
+    dragging = armed = false;
+    const [t1, p1] = hist[0], [t2, p2] = hist[hist.length - 1], v = (p2 - p1) / Math.max(1, t2 - t1);
+    if (dy > box.offsetHeight * 0.3 || (v > 0.6 && dy > 40)) {
+      box.style.transition = "transform .2s ease-in"; box.style.transform = `translateY(${box.offsetHeight + 40}px)`;
+      setTimeout(() => { if (!el.isConnected) return; set(0, false); box.style.transition = ""; dismiss(); }, 200);
+    } else set(0, true);
+  };
+  box.addEventListener("touchstart", e => start(e.touches[0].clientY, e.target), {passive:true});
+  box.addEventListener("touchmove", e => move(e.touches[0].clientY, e), {passive:false});
+  box.addEventListener("touchend", end); box.addEventListener("touchcancel", end);
+  if (zone) zone.addEventListener("mousedown", e => {
+    start(e.clientY, e.target); e.preventDefault();
+    const mm = ev => move(ev.clientY, ev), mu = () => { document.removeEventListener("mousemove", mm); document.removeEventListener("mouseup", mu); end(); };
+    document.addEventListener("mousemove", mm); document.addEventListener("mouseup", mu);
+  });
+}
 function peekSheet(el){
   el.style.display = "none";
   let b = document.querySelector(".sheetpeek");
   if (!b) { b = document.createElement("button"); b.className = "sheetpeek"; b.type = "button"; b.textContent = "Continue ›"; document.body.appendChild(b); }
-  b.onclick = () => { b.remove(); el.style.display = ""; };
+  b.onclick = () => { b.remove(); el.style.display = ""; el.style.backgroundColor = ""; const bx = el.querySelector(".in"); if (bx) { bx.style.transform = ""; bx.style.transition = ""; } };
 }
 function closeSheet(){ document.querySelectorAll(".sheet, .sheetpeek").forEach(s => s.remove()); }
 function openPassage(pid, first){
