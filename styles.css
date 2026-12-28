@@ -360,3 +360,11 @@ details.miss summary{font-weight:800;cursor:pointer}
 .dg .z-pac{fill:#e6efed}.dg .z-lensx{fill:#5fd3c6;fill-opacity:.3;stroke:#5fd3c6;stroke-width:1.4}.dg .z-nerve{fill:#c9a36a}
 .dg .z-lvl0{fill:#7a2f3a}.dg .z-lvl1{fill:#7a6a2a}.dg .z-lvl2{fill:#2a7d6e}.dg .z-lvl3{fill:#1f5f8a}.dg .z-lvl4{fill:#3a4f7a}
 .qtext + .dg{margin-top:-2px}
+.dg .z-boxa{fill:#f4c542;stroke:none}.dg .z-boxg{fill:#2a7d6e;stroke:#5fd3c6;stroke-width:1.4}.dg .z-hi{stroke:#f4c542;stroke-width:2.6}.dg .z-cellhi{fill:#4a4220;stroke:#f4c542;stroke-width:1.4}.dg .z-anstag{fill:#f4c542}
+.dg.sol{margin-top:10px;border-color:rgba(244,197,66,.45)}
+.dg figcaption{font-size:12.5px;line-height:1.35;color:#c9d8d6;padding:6px 8px 2px}
+.dg .dgh{display:block;font-size:10.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#f4c542;padding:2px 8px 4px}
+.dg.sol svg{max-height:420px}.dg.zoom svg{max-height:none}
+.dg text.z-sub{fill:#d6e6e3;font-weight:600;font-size:9.8px}
+.dg text.z-xxs{font-size:9px;font-weight:700}
+.dg text.z-sub.z-dk,.dg text.z-xxs.z-dk{fill:#102a2c}

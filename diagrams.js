@@ -73,7 +73,7 @@ window.DIAG = (() => {
       o += A(92, 52, 140, 52, "a", g.v || "v");
       o += P("M 84 52 Q 190 52 250 178", "mu dash");
       o += T(55, 124, g.h || "h", "tx sm");
-      o += T(250, 196, g.x || "x = ?", "tx sm mu2");
+      o += T(250, 196, g.xlab || g.x || "x = ?", g.xlab ? "tx sm a" : "tx sm mu2");
     } else if (g.kind === "drop") {
       o += ground(20, 300, 180) + C(160, 28, 8, "ball") + A(160, 40, 160, 170, "d") + L(210, 28, 210, 180, "mu") + L(204, 28, 216, 28, "mu") + T(218, 108, g.h || "h", "tx sm", "start") + T(150, 32, g.v || "", "tx xs", "end");
     } else if (g.kind === "up") {
@@ -120,7 +120,7 @@ window.DIAG = (() => {
   /* ---------- 4B ---------- */
   K.pipe = g => { // horizontal pipe narrowing; g.labels [left,right], g.ask
     let o = g.widen ? P("M 10 80 L 120 80 C 150 80 150 50 180 50 L 310 50", "s w2") + P("M 10 120 L 120 120 C 150 120 150 150 180 150 L 310 150", "s w2") : P("M 10 50 L 120 50 C 150 50 150 80 180 80 L 310 80", "s w2") + P("M 10 150 L 120 150 C 150 150 150 120 180 120 L 310 120", "s w2");
-    o += A(30, 100, 80, 100, "b", g.v1 || "v₁") + A(220, 100, 270, 100, "b", g.v2 || "");
+    o += A(30, 100, 80, 100, "b", g.v1 || "v₁") + A(214, 100, 262, 100, "b", g.v2 || "", String(g.v2 || "").length > 6 ? -50 : 0, String(g.v2 || "").length > 6 ? -12 : 0);
     o += g.widen ? T(24, 140, g.a1 || "A₁", "tx sm", "start") + T(300, 168, g.a2 || "A₂", "tx sm", "end") : T(24, 168, g.a1 || "A₁", "tx sm", "start") + T(300, 140, g.a2 || "A₂", "tx sm", "end");
     if (g.gauges) o += L(65, 50, 65, 20, "s") + L(245, 80, 245, 20, "s") + T(65, 14, "P₁", "tx xs") + T(245, 14, "P₂", "tx xs");
     return svg(o);
@@ -130,7 +130,7 @@ window.DIAG = (() => {
   };
   K.float = g => { // block floating, fraction submerged g.frac (0-1) or g.sub true
     const f = g.frac == null ? .6 : g.frac, top = 70, h = 70, bottomY = top + h, waterY = bottomY - h * f;
-    return svg(R(20, 110, 280, 80, "water", 0) + L(20, 110, 300, 110, "b") + `<g transform="translate(0 ${r1(110 - waterY)})">${R(120, top, 80, h, "box")}${g.label ? T(160, top + h / 2 + 4, g.label, "tx sm") : ""}</g>` + T(290, 104, g.fluid || "water", "tx xs b", "end"));
+    return svg(R(20, 110, 280, 80, "water", 0) + L(20, 110, 300, 110, "b") + `<g transform="translate(0 ${r1(110 - waterY)})">${R(120, top, 80, h, "box")}${g.label ? T(160, top + h / 2 + 4, g.label, String(g.label).length > 9 ? "tx xs" : "tx sm") : ""}</g>` + T(290, 104, g.fluid || "water", "tx xs b", "end"));
   };
   K.submerged = g => svg(R(20, 40, 280, 150, "water", 0) + L(20, 40, 300, 40, "b") + R(130, g.deep ? 140 : 80, 60, 34, "box") + (g.arrow ? A(160, g.deep ? 138 : 78, 160, (g.deep ? 138 : 78) - 34, "b", "F_b") : "") + (g.depth ? L(60, 40, 60, 160, "mu") + T(66, 104, g.depth, "tx sm", "start") : ""));
   K.hydraulic = g => svg(P("M 30 60 L 30 170 L 290 170 L 290 60 M 70 60 L 70 130 L 170 130 L 170 60", "s w2") + R(20, 50, 60, 12, "box", 2) + R(160, 50, 140, 12, "box", 2) + A(50, 10, 50, 46, "a", "", 0, 0) + T(50, 8, g.f1 || "F₁", "tx sm") + T(230, 44, g.f2 || "F₂ = ?", "tx sm") + R(32, 62, 36, 106, "water", 0) + R(172, 62, 116, 106, "water", 0) + R(70, 132, 100, 36, "water", 0) + T(50, 190, g.a1 || "A₁", "tx xs") + T(230, 190, g.a2 || "A₂", "tx xs"));
@@ -397,7 +397,8 @@ window.DIAG = (() => {
   K.heart = g => { // schematic four chambers; valves marked by number when g.valves
     let o = R(70, 30, 80, 60, "cellb", 10) + R(170, 30, 80, 60, "cellr", 10) + R(70, 100, 80, 80, "cellb", 10) + R(170, 100, 80, 80, "cellr", 10);
     o += T(110, 64, "RA", "tx") + T(210, 64, "LA", "tx") + T(110, 144, "RV", "tx") + T(210, 144, "LV", "tx") + T(160, 196, "(viewed as you face the patient's body: right side on the left)", "tx xs mu2");
-    if (g.valves) [[110, 95, "1"], [210, 95, "2"], [100, 22, "3"], [222, 22, "4"]].forEach(([x, y, n]) => o += C(x, y, 8, "ball") + T(x, y + 4, n, "tx xs dk"));
+    if (g.names) { o += T(110, 97, "tricuspid", "tx xs a") + T(210, 97, "mitral", "tx xs a") + T(110, 22, "pulmonary", "tx xs a") + T(210, 22, "aortic", "tx xs a"); if (g.flow) o += T(160, 10, "body → RA → RV → lungs → LA → LV → body", "tx xs b"); }
+    else if (g.valves) [[110, 95, "1"], [210, 95, "2"], [100, 22, "3"], [222, 22, "4"]].forEach(([x, y, n]) => o += C(x, y, 8, "ball") + T(x, y + 4, n, "tx xs dk"));
     return svg(o);
   };
   K.nephron = g => { // schematic nephron; segments numbered unless named
@@ -409,13 +410,14 @@ window.DIAG = (() => {
   };
   K.skin = g => { // epidermis layers (numbered) over dermis
     const L5 = ["stratum corneum", "stratum lucidum", "stratum granulosum", "stratum spinosum", "stratum basale"];
-    let o = ""; L5.forEach((nm, i) => { o += R(40, 14 + i * 18, 240, 18, "skin" + i, 0) + T(290, 27 + i * 18, g.names ? nm : String(i + 1), "tx xs", "start"); });
-    o += R(40, 104, 240, 70, "dermis", 0) + T(160, 146, "dermis", "tx xs") + P("M 60 160 q 20 -20 40 0 t 40 0 t 40 0 t 40 0 t 40 0", "c w2") + T(30, 60, "epidermis", "tx xs", "end");
-    return svg(o.replace(/text-anchor="end">epidermis/, 'text-anchor="middle" transform="rotate(-90 22 60)">epidermis'));
+    let o = ""; L5.forEach((nm, i) => { o += R(40, 14 + i * 18, 240, 18, "skin" + i, 0) + (g.names ? T(160, 27 + i * 18, nm, "tx xs dk") : T(290, 27 + i * 18, String(i + 1), "tx xs", "start")); });
+    o += R(40, 104, 240, 70, "dermis", 0) + T(160, 146, "dermis", "tx xs") + P("M 60 160 q 20 -20 40 0 t 40 0 t 40 0 t 40 0 t 40 0", "c w2") + T(26, 60, "epidermis", "tx xs", "middle", 'transform="rotate(-90 26 60)"');
+    return svg(o);
   };
   K.bone = g => { // long bone with numbered regions
     let o = P("M 60 70 Q 30 70 30 100 Q 30 130 60 130 L 260 130 Q 290 130 290 100 Q 290 70 260 70 Z", "s fillr") + R(80, 88, 160, 24, "marrow", 6) + L(84, 70, 84, 130, "a dash") + L(236, 70, 236, 130, "a dash");
-    [[48, 60, "1"], [160, 60, "2"], [84, 150, "3"]].forEach(([x, y, n]) => o += C(x, y, 8, "ball") + T(x, y + 4, n, "tx xs dk"));
+    if (g.names) o += T(48, 60, "epiphysis", "tx xs a") + T(160, 60, "diaphysis", "tx xs a") + T(84, 150, "epiphyseal plate", "tx xs a") + T(160, 104, "marrow cavity", "tx xs");
+    else [[48, 60, "1"], [160, 60, "2"], [84, 150, "3"]].forEach(([x, y, n]) => o += C(x, y, 8, "ball") + T(x, y + 4, n, "tx xs dk"));
     return svg(o);
   };
   K.membrane = g => { // bilayer with optional channel; sides labeled
@@ -435,7 +437,9 @@ window.DIAG = (() => {
   };
   K.eye = g => { // cross-section with numbered parts
     let o = C(170, 100, 70, "s fillr") + P("M 104 76 Q 86 100 104 124", "s w2") + `<ellipse cx="118" cy="100" rx="10" ry="24" class="lensx"/>` + L(108, 66, 108, 82, "b w3") + L(108, 118, 108, 134, "b w3") + P("M 216 48 A 70 70 0 0 1 216 152", "c w3") + R(236, 92, 60, 16, "nerve", 4);
-    [[92, 60, "1"], [118, 140, "2"], [108, 50, "3"], [222, 36, "4"], [282, 84, "5"], [150, 84, "6"]].forEach(([x, y, n]) => o += C(x, y, 8, "ball") + T(x, y + 4, n, "tx xs dk"));
+    if (g.names) { [[78, 104, "cornea", "end"], [124, 190, "lens", "middle"], [96, 46, "iris", "middle"], [196, 22, "retina", "middle"], [246, 130, "optic nerve", "start"], [170, 104, "vitreous", "middle"]].forEach(([x, y, t, an]) => o += T(x, y, t, "tx xs a", an)); o += L(119, 126, 123, 178, "mu");
+      if (g.blind) o += A(282, 60, 240, 94, "c") + T(316, 52, "blind spot: no rods/cones", "tx xs c", "end"); }
+    else [[92, 60, "1"], [118, 140, "2"], [108, 50, "3"], [222, 36, "4"], [282, 84, "5"], [150, 84, "6"]].forEach(([x, y, n]) => o += C(x, y, 8, "ball") + T(x, y + 4, n, "tx xs dk"));
     return svg(o);
   };
   K.glasses = g => svg(P("M 90 40 L 90 170 L 130 170 L 130 40", "s w2") + R(91, 90, 38, 79, "water", 0) + P("M 190 110 L 190 170 L 270 170 L 270 110", "s w2") + R(191, 140, 78, 29, "water", 0) + T(110, 190, "tall, thin", "tx xs") + T(230, 190, "short, wide", "tx xs") + T(160, 24, g.label || "same amount poured into each", "tx xs mu2"));
@@ -468,6 +472,78 @@ window.DIAG = (() => {
     (g.scatter || []).forEach(([xv, yv]) => o += C(sx(xv), sy(yv), 2.6, "dotb"));
     (g.notes || []).forEach(([xv, yv, lab, cls]) => o += T(sx(xv), sy(yv), lab, "tx xs " + (cls || "")));
     return svg(o);
+  };
+
+
+  /* ---------- concept figures for explanations (flowcharts, tables, cycles, trees, scales) ---------- */
+  const wrap = (s, max) => { const out = []; let line = ""; String(s).split(/\s+/).forEach(w => { if (line && (line + " " + w).length > max) { out.push(line); line = w; } else line = line ? line + " " + w : w; }); if (line) out.push(line); return out; };
+  const MT = (x, y, lines, c = "tx xs", lh = 12) => lines.map((l, i) => T(x, y + i * lh, l, c)).join("");
+  const nodeOf = n => typeof n === "string" ? {t:n} : n;
+  const boxCls = c => ({b:"cellb", r:"cellr", a:"boxa", g:"boxg", n:"box"})[c || "n"] || "box";
+  // a box with wrapped text; returns {o, h}
+  function NB(x, y, w, n, minH = 26){ n = nodeOf(n); const narrow = w < 64, cw = narrow ? 5.2 : 6.0, lh = narrow ? 11 : 12;
+    const lines = wrap(n.t, Math.max(5, Math.floor((w - 6) / cw))), sub = n.sub ? wrap(n.sub, Math.max(5, Math.floor((w - 6) / (cw - .3)))) : [];
+    const h = Math.max(minH, 10 + lines.length * lh + sub.length * 11); let o = R(x, y, w, h, boxCls(n.c) + (n.hi ? " hi" : ""), 6);
+    const dark = n.c === "a", mc = "tx " + (narrow ? "xxs" : "xs") + (dark ? " dk" : ""), sc = "tx xs sub" + (dark ? " dk" : "");
+    const ty = y + (h - (lines.length * lh + sub.length * 11)) / 2 + 9; o += MT(x + w / 2, ty, lines, mc, lh) + MT(x + w / 2, ty + lines.length * lh, sub, sc, 11); return {o, h}; }
+  K.flow = g => { // g.nodes, g.per (boxes per row), g.loop (arrow back to start), g.title, g.foot
+    const ns = g.nodes.map(nodeOf), per = g.per || Math.min(ns.length, 4), rows = Math.ceil(ns.length / per), gap = per >= 5 ? 12 : 18, bw = (300 - (per - 1) * gap) / per;
+    let y = g.title ? 30 : 12, o = g.title ? T(160, 18, g.title, "tx sm a") : "";
+    const pos = [];
+    for (let r = 0; r < rows; r++) { const row = ns.slice(r * per, r * per + per); const hs = row.map(n => NB(0, 0, bw, n).h), rh = Math.max(...hs);
+      row.forEach((n, i) => { const x = 10 + i * (bw + gap), b = NB(x, y + (rh - rh) / 2, bw, n, rh); o += b.o; pos.push({x, y, w:bw, h:rh}); });
+      y += rh + 26; }
+    for (let i = 0; i < pos.length - 1; i++) { const a = pos[i], b = pos[i + 1];
+      if (Math.abs(a.y - b.y) < 1) o += A(a.x + a.w + 1, a.y + a.h / 2, b.x - 1, b.y + b.h / 2, "a");
+      else { const my = a.y + a.h + 13; o += L(a.x + a.w / 2, a.y + a.h, a.x + a.w / 2, my, "ar a") + L(a.x + a.w / 2, my, b.x + b.w / 2, my, "ar a") + A(b.x + b.w / 2, my, b.x + b.w / 2, b.y - 1, "a"); } }
+    if (g.loop && pos.length > 1) { const a = pos[pos.length - 1], b = pos[0], yy = a.y + a.h + 12; o += L(a.x + a.w / 2, a.y + a.h, a.x + a.w / 2, yy, "ar b dash") + L(a.x + a.w / 2, yy, 4, yy, "ar b dash") + L(4, yy, 4, b.y + b.h / 2, "ar b dash") + A(4, b.y + b.h / 2, b.x - 1, b.y + b.h / 2, "b"); if (g.loop !== true) { o += T(10, yy + 14, g.loop, "tx xs b", "start"); y += 16; } y += 6; }
+    if (g.foot) { o += MT(160, y + 2, wrap(g.foot, 56), "tx xs mu2"); y += 12 * wrap(g.foot, 56).length; }
+    return svg(o, W, Math.max(80, y));
+  };
+  K.grid = g => { // g.cols:[...headers], g.rows:[[cells]], g.hi:[[r,c]], g.title, g.w (first col weight)
+    const nc = g.cols.length, fw = g.w || 1, unit = 300 / (fw + nc - 1), cw = c => c === 0 ? unit * fw : unit, cx = c => 10 + (c === 0 ? 0 : unit * fw + (c - 1) * unit);
+    let y = g.title ? 28 : 8, o = g.title ? T(160, 17, g.title, "tx sm a") : "";
+    const hl = g.cols.map((h, c) => wrap(h, Math.floor((cw(c) - 6) / 5.6))), hh = 8 + 12 * Math.max(...hl.map(l => l.length));
+    g.cols.forEach((h, c) => { o += R(cx(c), y, cw(c), hh, "boxa", 0) + MT(cx(c) + cw(c) / 2, y + 13, hl[c], "tx xs dk"); }); y += hh;
+    g.rows.forEach((row, r) => { const ls = row.map((t, c) => wrap(t, Math.floor((cw(c) - 6) / 5.6))), rh = 8 + 12 * Math.max(...ls.map(l => l.length));
+      row.forEach((t, c) => { const hi = (g.hi || []).some(([a, b]) => a === r && b === c); o += R(cx(c), y, cw(c), rh, hi ? "cellhi" : c === 0 ? "box" : "fillr s", 0) + MT(cx(c) + cw(c) / 2, y + 13, ls[c], c === 0 ? "tx xs" : "tx xs"); });
+      y += rh; });
+    if (g.foot) { o += MT(160, y + 14, wrap(g.foot, 56), "tx xs mu2"); y += 6 + 12 * wrap(g.foot, 56).length; }
+    return svg(o, W, y + 8);
+  };
+  K.ring = g => { // cycle of nodes: g.nodes, g.center, g.rev (counterclockwise)
+    const ns = g.nodes.map(nodeOf), n = ns.length, cx = 160, cy = 104, rx = n > 6 ? 112 : 100, ry = n > 6 ? 76 : 70, bw = n > 6 ? 78 : 92;
+    const pts = ns.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
+    let o = "";
+    for (let i = 0; i < n; i++) { const a0 = -Math.PI / 2 + (i + .5) * 2 * Math.PI / n, a1 = a0 - .22, a2 = a0 + .22; o += A(cx + rx * .86 * Math.cos(a1), cy + ry * .86 * Math.sin(a1), cx + rx * .86 * Math.cos(a2), cy + ry * .86 * Math.sin(a2), "a"); }
+    ns.forEach((nd, i) => { const b = NB(0, 0, bw, nd, 22); o += NB(pts[i][0] - bw / 2, pts[i][1] - b.h / 2, bw, nd, 22).o; });
+    if (g.center) o += MT(cx, cy - 2, wrap(g.center, 16), "tx xs b");
+    return svg(o, W, 210);
+  };
+  K.tree = g => { // g.root, g.kids:[{t, c, kids:[strings]}]
+    const ks = g.kids.map(nodeOf), n = ks.length, gap = 8, bw = (300 - (n - 1) * gap) / n; let o = "";
+    const r = NB(90, 8, 140, g.root, 26); o += r.o; const y1 = 8 + r.h, y2 = y1 + 26;
+    const hs = ks.map(k => NB(0, 0, bw, k).h), kh = Math.max(...hs); let maxY = y2 + kh;
+    ks.forEach((k, i) => { const x = 10 + i * (bw + gap); o += L(160, y1, 160, y1 + 12, "mu") + L(160, y1 + 12, x + bw / 2, y1 + 12, "mu") + A(x + bw / 2, y1 + 12, x + bw / 2, y2 - 1, "a"); o += NB(x, y2, bw, k, kh).o;
+      let yy = y2 + kh + 14; (k.kids || []).forEach(t => { const ls = wrap("• " + t, Math.floor(bw / 5.4)); o += MT(x + bw / 2, yy, ls, "tx xs d"); yy += 12 * ls.length + 2; }); maxY = Math.max(maxY, yy); });
+    return svg(o, W, maxY + 4);
+  };
+  K.scale = g => { // number line: g.x:[a,b], g.bands:[[a,b,label,cls]], g.marks:[[v,label,cls]], g.ticks:[[v,label]], g.l, g.r (end labels), g.title
+    const [a, b] = g.x || [0, 1], X0 = 24, X1 = 296, sx = v => X0 + (v - a) / (b - a) * (X1 - X0), Y = 104; let o = g.title ? T(160, 20, g.title, "tx sm a") : "";
+    const nb = (g.bands || []).length, tight = (g.bands || []).some(([u, v]) => Math.abs(sx(v) - sx(u)) < 62);
+    (g.bands || []).forEach(([u, v, lab, c], i) => { const x0 = Math.min(sx(u), sx(v)), bw = Math.abs(sx(v) - sx(u)); o += R(x0, Y - 18, bw, 18, (c || ["seg0", "seg1", "seg2", "seg3"][i % 4]), 0);
+      const ls = wrap(lab, Math.max(5, Math.floor((tight ? Math.max(bw * 1.8, 70) : bw) / 5.4))), lift = tight && i % 2 ? 26 : 0; if (lift) o += L(x0 + bw / 2, Y - 20, x0 + bw / 2, Y - 30, "mu");
+      o += MT(x0 + bw / 2, Y - 24 - lift - 12 * (ls.length - 1), ls, "tx xs"); });
+    o += L(X0, Y, X1, Y, "s w2");
+    (g.ticks || []).forEach(([v, lab]) => o += L(sx(v), Y - 4, sx(v), Y + 4, "s") + T(sx(v), Y + 16, lab, "tx xs"));
+    (g.marks || []).forEach(([v, lab, c], i) => { const yy = Y + 40 + (i % 2) * 22; o += A(sx(v), yy - 12, sx(v), Y + 3, c || "b") + T(sx(v), yy, lab, "tx xs " + (c || "b")); });
+    if (g.l) o += T(X0, Y + 70 + 10, g.l, "tx xs mu2", "start"); if (g.r) o += T(X1, Y + 70 + 10, g.r, "tx xs mu2", "end");
+    return svg(o, W, g.l || g.r ? 186 : 170);
+  };
+  K.tag = g => { // add an answer tag over another figure: g.base (spec), g.ans (text)
+    const inner = K[g.base.k] ? K[g.base.k](g.base) : ""; const m = inner.match(/viewBox="0 0 (\d+) (\d+)"/), w = m ? +m[1] : W, h = m ? +m[2] : H;
+    const t = String(g.ans), tw = Math.min(w - 12, 22 + t.length * 6.4);
+    return inner.replace(/<\/svg>$/, `<rect x="${r1(w - tw - 6)}" y="6" width="${r1(tw)}" height="22" rx="11" class="z-anstag"/><text x="${r1(w - tw / 2 - 6)}" y="21" class="z-tx z-xs z-dk" text-anchor="middle">${esc(t)}</text></svg>`);
   };
 
   function render(g){ try { const f = K[g && g.k]; return f ? f(g) : ""; } catch (e) { return ""; } }

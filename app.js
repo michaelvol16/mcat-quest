@@ -218,6 +218,7 @@ const top = (title, back = "home", right = "") => `<div class="top"><button clas
 
 /* ---------------- Sheets ---------------- */
 /* Diagram for a question, if it has one (q.g). Tap it to see it larger. */
+function solHTML(q){ if (!window.SOLFIG || !window.DIAG) return ""; let f = null; try { f = SOLFIG(q); } catch (e) { return ""; } if (!f) return ""; const svg = DIAG.render(f.g); return svg ? `<figure class="dg sol" data-act="dgZoom"><span class="dgh">${f.h === "Concept" ? "Concept diagram" : f.h === "Labeled" ? "Labeled diagram" : "Solved diagram"}</span>${svg}${f.cap ? `<figcaption>${esc(f.cap)}</figcaption>` : ""}</figure>` : ""; }
 function figHTML(q){ if (!q || !q.g || !window.DIAG) return ""; const svg = DIAG.render(q.g); return svg ? `<figure class="dg" data-act="dgZoom">${svg}</figure>` : ""; }
 function openSheet(html, onClose){ closeSheet(); const el = document.createElement("div"); el.className = "sheet"; el.innerHTML = `<div class="in" role="dialog" aria-modal="true"><div class="grabzone" aria-label="Drag down to close"><div class="grab"></div></div>${html}</div>`;
   // Sheets with their own close button close on an outside tap. Result sheets (Next, Finish, Retry...) only tuck away,
@@ -282,7 +283,7 @@ const OOF = ["Ouch, not quite.","Miss! Learn it, then move on.","So close.","Plo
 function explainHTML(q, order, pickD, ok){
   const rows = order.map((orig, d) => `<li class="${orig === q.a ? "r" : ""} ${d === pickD && orig !== q.a ? "p" : ""}"><b>${LET[d]}. ${esc(q.o[orig])}${orig === q.a ? '<span class="tag">Best answer</span>' : d === pickD ? '<span class="tag">Your pick</span>' : ""}</b><span>${esc(q.w[orig])}</span></li>`).join("");
   return `<div class="verdict ${ok ? "ok" : "bad"}">${ok ? pickOne(PRAISE) : pickOne(OOF)}</div>${ok ? "" : `<div class="muted" style="font-weight:800">Best answer: ${LET[order.indexOf(q.a)]}</div>`}
-  <div class="takeaway"><small>High-yield takeaway</small>${esc(q.k)}</div><ul class="whys">${rows}</ul>`;
+  <div class="takeaway"><small>High-yield takeaway</small>${esc(q.k)}</div>${solHTML(q)}<ul class="whys">${rows}</ul>`;
 }
 const prep = q => ({q, order: shuffle([0,1,2,3])});
 function optsHTML(cur){ return `<div class="opts">${cur.order.map((orig, d) => `<button class="opt" data-ans="${d}"><span class="L">${LET[d]}</span><span>${esc(cur.q.o[orig])}</span></button>`).join("")}</div>`; }
