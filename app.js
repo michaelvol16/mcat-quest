@@ -714,7 +714,8 @@ function nextQuiz(){ if (R.i + 1 >= R.list.length) return R.onEnd(R); R.i++; R.d
 /* ---------- Training Grounds: pick section, AAMC category, difficulty, length ---------- */
 let trSec = "bio", trCat = "all", trLen = 10, trGen = true;
 SCREENS.train = () => {
-  const cats = SEC_CATS[trSec], inSec = q => q.s === trSec, n = c => QB.filter(q => inSec(q) && (c === "all" || q.c === c) && dOK(q)).length;
+  const cats = SEC_CATS[trSec], inSec = q => q.s === trSec, pool = c => QB.filter(q => inSec(q) && (c === "all" || q.c === c) && dOK(q)), n = c => pool(c).length;
+  const fresh = c => pool(c).filter(q => !((S.seen[q.id] || {}).n)).length, lab = (c, plus) => { const t = n(c), f = fresh(c); return f ? `<em>${f} new</em> / ${t}${plus}` : `all done / ${t}${plus}`; };
   const gN = trSec === "chem" && trGen ? GEN.count(Object.assign(S.diff === "mix" ? {} : {d:+S.diff}, trCat === "all" ? {} : {c:trCat})) : 0;
   const avail = n(trCat) + gN;
   app.innerHTML = top("Training Grounds") + `
@@ -722,12 +723,12 @@ SCREENS.train = () => {
   <div class="sect">Section</div>
   <div class="chips">${ORDER.map(s => `<button class="chip" data-trsec="${s}" aria-pressed="${trSec === s}">${SEC[s].name}</button>`).join("")}</div>
   <div class="sect">AAMC category <span class="small muted">${trSec === "cars" ? "CARS skills" : "Content categories"}</span></div>
-  <div class="catlist"><button class="cat ${trCat === "all" ? "on" : ""}" data-trcat="all"><b>All</b><span>Every category</span><i>${n("all") + (trSec === "chem" && trGen ? "+" : "")}</i></button>${cats.map(c => `<button class="cat ${trCat === c ? "on" : ""}" data-trcat="${c}"><b>${c}</b><span>${esc(CAT[c])}</span><i>${n(c)}${trSec === "chem" && trGen && GEN.count({c}) ? "+" : ""}</i></button>`).join("")}</div>
+  <div class="catlist"><button class="cat ${trCat === "all" ? "on" : ""}" data-trcat="all"><b>All</b><span>Every category</span><i>${lab("all", trSec === "chem" && trGen ? "+" : "")}</i></button>${cats.map(c => `<button class="cat ${trCat === c ? "on" : ""}" data-trcat="${c}"><b>${c}</b><span>${esc(CAT[c])}</span><i>${lab(c, trSec === "chem" && trGen && GEN.count({c}) ? "+" : "")}</i></button>`).join("")}</div>
   <div class="sect">Difficulty</div>${diffChips()}
   <div class="sect">Length</div>
   <div class="chips">${[10, 20, 40].map(k => `<button class="chip" data-trlen="${k}" aria-pressed="${trLen === k}">${k} questions</button>`).join("")}</div>
   ${trSec === "chem" ? `<div class="sect">Generated math questions</div><div class="chips"><button class="chip" data-trgen="1" aria-pressed="${trGen}">Include (${GEN.variants.toLocaleString()} variants)</button><button class="chip" data-trgen="0" aria-pressed="${!trGen}">Hand-written only</button></div>` : ""}
-  <p class="small muted" style="margin-top:12px">${avail ? `${avail.toLocaleString()} questions match.` : "Nothing matches yet. Try another difficulty or category."}${trSec === "cars" ? " CARS questions stay grouped by passage." : ""}</p>
+  <p class="small muted" style="margin-top:12px">${avail ? `${avail.toLocaleString()} questions match${fresh(trCat) ? `, ${fresh(trCat).toLocaleString()} you haven't answered yet` : ""}.` : "Nothing matches yet. Try another difficulty or category."}${trSec === "cars" ? " CARS questions stay grouped by passage." : ""}</p>
   <button class="btn" data-act="trGo" style="width:100%" ${avail ? "" : "disabled"}>Start training</button>`;
 };
 function startTrain(){

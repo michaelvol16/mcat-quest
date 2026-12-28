@@ -368,3 +368,5 @@ details.miss summary{font-weight:800;cursor:pointer}
 .dg text.z-sub{fill:#d6e6e3;font-weight:600;font-size:9.8px}
 .dg text.z-xxs{font-size:9px;font-weight:700}
 .dg text.z-sub.z-dk,.dg text.z-xxs.z-dk{fill:#102a2c}
+.cat i{text-align:right;white-space:nowrap}.cat i em{font-style:normal;color:var(--ok,#4ade80)}
+.cat.on i em{color:#0d5a30}
