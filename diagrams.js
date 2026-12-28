@@ -267,11 +267,192 @@ window.DIAG = (() => {
     return svg(o);
   };
 
+
+  /* ---------- 5A-5E: chemistry and lab ---------- */
+  K.rxn = g => { // reaction coordinate: g.r (reactant level 0-10), g.p, g.peaks [[x(0-1), height]], g.cat (dashed lower path), labels
+    const X0 = 46, X1 = 306, Y0 = 170, Y1 = 16, sy = v => Y0 - v / 10 * (Y0 - Y1);
+    const r = g.r ?? 4, pr = g.p ?? 2, peaks = g.peaks || [[.5, 8]];
+    const f = (x, scale = 1) => { const base = r + (pr - r) / (1 + Math.exp(-(x - .5) * 14)); let y = base; peaks.forEach(([px, h]) => { const b0 = r + (pr - r) / (1 + Math.exp(-(px - .5) * 14)); y += (h - b0) * scale * Math.exp(-((x - px) ** 2) / (2 * (peaks.length > 1 ? .055 : .09) ** 2)); }); return y; };
+    const path = (scale) => Array.from({length: 121}, (_, i) => { const x = i / 120; return (i ? "L" : "M") + r1(X0 + x * (X1 - X0)) + " " + r1(sy(f(x, scale))); }).join(" ");
+    let o = L(X0, Y0, X1 + 4, Y0, "s") + L(X0, Y0, X0, Y1 - 4, "s") + T((X0 + X1) / 2, 194, "reaction progress", "tx xs") + `<text x="14" y="${(Y0 + Y1) / 2}" class="tx xs" text-anchor="middle" transform="rotate(-90 14 ${(Y0 + Y1) / 2})">energy</text>`;
+    o += P(path(1), "b w2"); if (g.cat) o += P(path(.55), "a w2 dash") + T(X0 + (X1 - X0) * .5, sy(f(.5, .55)) + 16, "catalyzed", "tx xs a");
+    o += T(X0 + 8, sy(r) - 6, g.rl || "reactants", "tx xs", "start") + T(X1 - 4, sy(pr) - 6, g.pl || "products", "tx xs", "end");
+    (g.marks || []).forEach(([x, lab]) => o += C(X0 + x * (X1 - X0), sy(f(x, 1)), 4, "ball") + T(X0 + x * (X1 - X0), sy(f(x, 1)) - 9, lab, "tx xs a"));
+    return svg(o);
+  };
+  K.phase = g => { // generic phase diagram; g.water -> negative solid-liquid slope
+    const tp = [130, 120], cp = [270, 50];
+    let o = L(40, 176, 306, 176, "s") + L(40, 176, 40, 10, "s") + T(176, 196, "temperature", "tx xs") + `<text x="14" y="95" class="tx xs" text-anchor="middle" transform="rotate(-90 14 95)">pressure</text>`;
+    o += P(`M 50 172 Q 100 160 ${tp[0]} ${tp[1]}`, "b w2") + P(`M ${tp[0]} ${tp[1]} Q 210 104 ${cp[0]} ${cp[1]}`, "b w2") + P(g.water ? `M ${tp[0]} ${tp[1]} L 112 14` : `M ${tp[0]} ${tp[1]} L 150 14`, "b w2");
+    o += C(tp[0], tp[1], 4, "ball") + C(cp[0], cp[1], 4, "ball") + T(tp[0] + 8, tp[1] + 16, g.tl || "T", "tx xs a", "start") + T(cp[0] + 8, cp[1] - 4, g.cl || "C", "tx xs a", "start");
+    o += T(70, 70, "solid", "tx sm") + T(210, 60, "liquid", "tx sm") + T(240, 160, "gas", "tx sm");
+    return svg(o);
+  };
+  K.tlc = g => { // plate with baseline, solvent front, spots [[lane x 0-1, height 0-1, label]]
+    let o = R(90, 14, 140, 176, "fillr s", 4) + L(98, 168, 222, 168, "mu dash") + T(232, 172, "baseline", "tx xs mu2", "start");
+    if (g.front != null) o += L(98, 168 - 150 * g.front, 222, 168 - 150 * g.front, "b dash") + T(232, 172 - 150 * g.front, "solvent front", "tx xs b", "start");
+    (g.spots || []).forEach(([x, h, lab]) => { const X = 98 + 124 * x, Y = 168 - 150 * h; o += `<ellipse cx="${r1(X)}" cy="${r1(Y)}" rx="9" ry="6" class="spot"/>` + (lab ? T(X, Y + 18, lab, "tx xs") : ""); });
+    if (g.dims) g.dims.forEach(([h, lab], i) => { const x = 70 - i * 22; o += L(x, 168, x, 168 - 150 * h, "a") + L(x - 4, 168 - 150 * h, x + 4, 168 - 150 * h, "a") + T(x - 4, 168 - 75 * h, lab, "tx xs a", "end"); });
+    return svg(o);
+  };
+  K.column = g => { // chromatography column with bands
+    let o = P("M 140 10 L 140 150 L 155 170 L 155 192 M 180 10 L 180 150 L 165 170 L 165 192", "s w2") + R(141, 40, 38, 110, "silica", 0);
+    (g.bands || [[.3, "b"], [.65, "a"]]).forEach(([y, c]) => o += R(141, 40 + 110 * y, 38, 9, c + "fill", 0));
+    o += T(196, 100, g.label || "stationary phase", "tx xs", "start") + A(110, 14, 110, 60, "b") + T(104, 36, g.mobile || "eluent", "tx xs b", "end");
+    return svg(o);
+  };
+  K.distill = g => svg(C(70, 140, 34, "s fillr") + R(46, 140, 48, 30, "water", 0) + L(70, 106, 70, 70, "s w2") + L(70, 70, 120, 70, "s w2") + (g.fractional ? R(62, 70, 16, 36, "silica", 0) + T(54, 90, "column", "tx xs", "end") : "") + P("M 120 64 L 250 120 M 120 78 L 250 134", "s w2") + P("M 150 70 L 236 108", "b w3") + T(200, 76, "condenser", "tx xs b") + P("M 250 120 L 262 150 M 250 134 L 256 150", "s") + P("M 240 150 L 280 150 L 276 186 L 244 186 Z", "s fillr") + T(260, 198, "distillate", "tx xs") + T(70, 192, "heat", "tx xs c") + L(92, 64, 92, 76, "s"));
+  K.funnel = g => svg(P("M 130 20 L 190 20 L 200 60 Q 210 130 168 160 L 168 184 L 152 184 L 152 160 Q 110 130 120 60 Z", "s w2") + P("M 122 70 L 198 70 Q 204 100 190 108 L 130 108 Q 116 100 122 70 Z", "glass") + P("M 130 108 L 190 108 Q 188 140 168 156 L 152 156 Q 132 140 130 108 Z", "water") + T(226, 90, g.top || "organic layer", "tx xs", "start") + T(226, 132, g.bottom || "aqueous layer", "tx xs b", "start") + L(140, 172, 180, 172, "s w3"));
+  K.gel = g => { // electrophoresis gel; lanes of bands; electrodes labeled
+    let o = R(70, 20, 180, 160, "fillr s", 4) + T(260, 30, g.top ?? "−", "tx sm b", "start") + T(260, 184, g.bot ?? "+", "tx sm c", "start");
+    (g.lanes || [[.3, .6, .8], [.45]]).forEach((lane, i) => { const x = 90 + i * 50; o += R(x, 26, 30, 6, "dark", 1); lane.forEach(y => o += R(x, 30 + 140 * y, 30, 5, "bright", 1)); });
+    if (g.ladder) o += T(105, 196, "ladder", "tx xs mu2");
+    return svg(o);
+  };
+  K.tube = g => { // centrifuge tube with pellet / layers
+    let o = P("M 130 14 L 130 160 Q 160 196 190 160 L 190 14", "s w2") + R(131, 40, 58, 120, "water", 0);
+    if (g.pellet) o += P("M 140 170 Q 160 186 180 170 Z", "pellet") + T(200, 178, g.pellet, "tx xs", "start");
+    if (g.label) o += T(200, 80, g.label, "tx xs b", "start");
+    o += T(60, 100, g.speed || "spin", "tx xs mu2") + P("M 60 70 A 30 30 0 1 1 59 70", "mu");
+    return svg(o);
+  };
+  K.mol = g => { // structure: atoms [[x,y,label,lonePairs]], bonds [[i,j,order,'w'|'h' stereo]], scale 0-100 grid
+    const sx = v => 40 + v * 2.4, sy = v => 16 + v * 1.68; let o = "";
+    const at = g.atoms || [];
+    (g.bonds || []).forEach(([i, j, ord = 1, st]) => {
+      const [x1, y1, l1] = at[i], [x2, y2, l2] = at[j], X1 = sx(x1), Y1 = sy(y1), X2 = sx(x2), Y2 = sy(y2), dx = X2 - X1, dy = Y2 - Y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
+      const s1 = l1 ? 9 : 0, s2 = l2 ? 9 : 0, a = [X1 + ux * s1, Y1 + uy * s1], b = [X2 - ux * s2, Y2 - uy * s2];
+      if (st === "w") o += `<polygon points="${r1(a[0])},${r1(a[1])} ${r1(b[0] + nx * 4)},${r1(b[1] + ny * 4)} ${r1(b[0] - nx * 4)},${r1(b[1] - ny * 4)}" class="wedge"/>`;
+      else if (st === "h") for (let k = 1; k <= 6; k++) { const t = k / 6, cx = a[0] + (b[0] - a[0]) * t, cy = a[1] + (b[1] - a[1]) * t, w = 4 * t; o += L(cx + nx * w, cy + ny * w, cx - nx * w, cy - ny * w, "s"); }
+      else if (ord === 1) o += L(a[0], a[1], b[0], b[1], "s w2");
+      else if (ord === 2) o += L(a[0] + nx * 3, a[1] + ny * 3, b[0] + nx * 3, b[1] + ny * 3, "s w2") + L(a[0] - nx * 3, a[1] - ny * 3, b[0] - nx * 3, b[1] - ny * 3, "s w2");
+      else o += L(a[0], a[1], b[0], b[1], "s w2") + L(a[0] + nx * 5, a[1] + ny * 5, b[0] + nx * 5, b[1] + ny * 5, "s w2") + L(a[0] - nx * 5, a[1] - ny * 5, b[0] - nx * 5, b[1] - ny * 5, "s w2");
+    });
+    at.forEach(([x, y, lab, lp]) => { if (lab) o += T(sx(x), sy(y) + 5, lab, "tx " + (/^(O|N|F|Cl|Br|S|I)/.test(lab) ? "atomx" : "")); (lp || []).forEach(deg => { const a = deg * Math.PI / 180, cx = sx(x) + 15 * Math.cos(a), cy = sy(y) - 15 * Math.sin(a), px = -Math.sin(a) * 3, py = -Math.cos(a) * 3; o += C(cx + px, cy + py, 1.7, "dot") + C(cx - px, cy - py, 1.7, "dot"); }); });
+    (g.ring || []).forEach(([x, y, r]) => o += C(sx(x), sy(y), r, "mu"));
+    if (g.caption) o += T(160, 194, g.caption, "tx xs mu2");
+    return svg(o);
+  };
+  K.newman = g => { // Newman projections; g.views: ["staggered","eclipsed"] with front/back groups
+    const one = (cx, kind, title) => { let o = C(cx, 92, 34, "s");
+      const back = kind === "eclipsed" ? [90, 210, 330] : [30, 150, 270], front = [90, 210, 330];
+      back.forEach((d, i) => { const a = d * Math.PI / 180 + (kind === "eclipsed" ? .12 : 0); o += L(cx + 34 * Math.cos(a), 92 - 34 * Math.sin(a), cx + 56 * Math.cos(a), 92 - 56 * Math.sin(a), "mu w2"); });
+      front.forEach(d => { const a = d * Math.PI / 180; o += L(cx, 92, cx + 56 * Math.cos(a), 92 - 56 * Math.sin(a), "s w2"); });
+      return o + C(cx, 92, 2.5, "dot") + T(cx, 176, title, "tx xs"); };
+    const v = g.views || ["staggered", "eclipsed"];
+    return svg(v.length === 1 ? one(160, v[0], v[0]) : one(90, v[0], v[0]) + one(230, v[1], v[1]));
+  };
+  K.chair = g => { // cyclohexane chair; optional axial/equatorial bonds on the right-hand carbon
+    let o = P("M 60 120 L 110 80 L 180 100 L 250 70 L 200 110 L 130 90 Z", "s w2");
+    if (g.ae) o += L(250, 70, 250, 22, "a w2") + T(258, 30, "axial", "tx xs a", "start") + L(250, 70, 300, 88, "b w2") + T(300, 104, "equatorial", "tx xs b", "end");
+    if (g.boat) o = P("M 110 130 L 210 130 L 240 110 L 140 110 Z", "s w2") + L(110, 130, 70, 80, "s w2") + L(140, 110, 70, 80, "s w2") + L(210, 130, 250, 80, "s w2") + L(240, 110, 250, 80, "s w2") + L(70, 80, 120, 46, "a w2") + L(250, 80, 200, 46, "a w2") + T(160, 36, "flagpole H's", "tx xs a");
+    if (g.group) o += T(160, 190, g.group, "tx xs mu2");
+    return svg(o);
+  };
+  K.ir = g => { // simple IR spectrum: dips [[wavenumber, depth 0-1, width]]
+    const X0 = 40, X1 = 306, sx = w => X0 + (4000 - w) / 3500 * (X1 - X0);
+    let d = ""; for (let w = 4000; w >= 500; w -= 10) { let t = 1; (g.dips || []).forEach(([c, dep, wid]) => t -= dep * Math.exp(-((w - c) ** 2) / (2 * (wid || 25) ** 2))); d += (d ? "L" : "M") + r1(sx(w)) + " " + r1(30 + (1 - Math.max(.02, t)) * 130); }
+    let o = L(X0, 168, X1, 168, "s") + L(X0, 22, X0, 168, "s") + P(d, "b w2") + T(173, 196, "wavenumber (cm⁻¹)", "tx xs") + [4000, 3000, 2000, 1500, 1000, 500].map(w => L(sx(w), 168, sx(w), 172, "s") + T(sx(w), 184, String(w), "tx xs")).join("") + `<text x="14" y="95" class="tx xs" text-anchor="middle" transform="rotate(-90 14 95)">% transmittance</text>`;
+    return svg(o);
+  };
+  K.nmr = g => { // 1H NMR: peaks [[ppm, n (multiplicity), height]]
+    const X0 = 30, X1 = 300, sx = p => X1 - p / 12 * (X1 - X0);
+    let o = L(X0, 168, X1, 168, "s") + [12, 10, 8, 6, 4, 2, 0].map(p => L(sx(p), 168, sx(p), 172, "s") + T(sx(p), 184, String(p), "tx xs")).join("") + T(165, 198, "δ (ppm)", "tx xs");
+    (g.peaks || []).forEach(([p, n, h]) => { const pas = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]][n - 1] || [1], mx = Math.max(...pas); pas.forEach((v, i) => { const x = sx(p) + (i - (pas.length - 1) / 2) * 5; o += L(x, 168, x, 168 - 120 * (h || 1) * v / mx, "b w2"); }); });
+    return svg(o);
+  };
+
+  /* ---------- Bio ---------- */
+  K.punnett = g => { // g.top, g.left: gamete labels; cells left blank so the work stays yours
+    const t = g.top || ["A", "a"], l = g.left || ["A", "a"], n = t.length, size = Math.min(150 / n, 44), x0 = 160 - size * n / 2 + 14, y0 = 100 - size * n / 2 + 8;
+    let o = "";
+    t.forEach((v, i) => o += T(x0 + size * (i + .5), y0 - 8, v, "tx sm a"));
+    l.forEach((v, i) => o += T(x0 - 10, y0 + size * (i + .5) + 4, v, "tx sm b", "end"));
+    for (let i = 0; i < n; i++) for (let j = 0; j < l.length; j++) o += R(x0 + size * i, y0 + size * j, size, size, "cell", 0);
+    if (g.p1) o += T(x0 + size * n / 2, y0 - 26, g.p1, "tx xs a");
+    if (g.p2) o += `<text x="${r1(x0 - 34)}" y="${r1(y0 + size * l.length / 2)}" class="tx xs b" text-anchor="middle" transform="rotate(-90 ${r1(x0 - 34)} ${r1(y0 + size * l.length / 2)})">${esc(g.p2)}</text>`;
+    return svg(o);
+  };
+  K.fork = g => { // replication fork: parent duplex on the left opening to the right
+    let o = L(20, 92, 140, 92, "s w2") + L(20, 108, 140, 108, "b w2") + P("M 140 92 Q 200 80 300 40", "s w2") + P("M 140 108 Q 200 120 300 160", "b w2");
+    if (g.strands) { o += A(290, 56, 180, 92, "a") + T(250, 100, "leading", "tx xs a"); [[200, 136, 240, 150], [250, 152, 292, 166]].forEach(([a, b, c, d]) => o += A(c, d + 6, a, b + 6, "c")); o += T(240, 190, "lagging", "tx xs c"); }
+    if (g.ahead) o += T(70, 76, g.ahead, "tx sm a") + P("M 40 82 q 10 -12 20 0 t 20 0", "a");
+    return svg(o);
+  };
+  K.operon = g => {
+    const parts = g.parts || [["P", "promoter"], ["O", "operator"], ["lacZ", ""], ["lacY", ""], ["lacA", ""]];
+    let o = L(10, 110, 310, 110, "s w2"), x = 20;
+    parts.forEach(([lab, sub], i) => { const w = i < 2 ? 40 : 70; o += R(x, 94, w, 32, i < 2 ? "cellb" : "box", 3) + T(x + w / 2, 115, lab, "tx sm") + (sub ? T(x + w / 2, 142, sub, "tx xs mu2") : ""); x += w + 6; });
+    if (g.cap) o += T(10, 84, "CAP site", "tx xs b", "start");
+    return svg(o);
+  };
+  K.cycle = g => { // cell cycle wheel
+    const segs = [["G₁", .42], ["S", .27], ["G₂", .19], ["M", .12]]; let a0 = -Math.PI / 2, o = "";
+    segs.forEach(([lab, f], i) => { const a1 = a0 + f * 2 * Math.PI, x0 = 160 + 70 * Math.cos(a0), y0 = 100 + 70 * Math.sin(a0), x1 = 160 + 70 * Math.cos(a1), y1 = 100 + 70 * Math.sin(a1), large = f > .5 ? 1 : 0;
+      o += `<path d="M160 100 L${r1(x0)} ${r1(y0)} A70 70 0 ${large} 1 ${r1(x1)} ${r1(y1)} Z" class="seg${i}"/>`; const am = (a0 + a1) / 2; o += T(160 + 46 * Math.cos(am), 104 + 46 * Math.sin(am), lab, "tx");
+      a0 = a1; });
+    if (g.check) o += A(262, 40, 214, 66, "a") + T(310, 30, g.check, "tx xs a", "end");
+    return svg(o + C(160, 100, 18, "fillr s") + T(160, 104, "", "tx xs"));
+  };
+  K.heart = g => { // schematic four chambers; valves marked by number when g.valves
+    let o = R(70, 30, 80, 60, "cellb", 10) + R(170, 30, 80, 60, "cellr", 10) + R(70, 100, 80, 80, "cellb", 10) + R(170, 100, 80, 80, "cellr", 10);
+    o += T(110, 64, "RA", "tx") + T(210, 64, "LA", "tx") + T(110, 144, "RV", "tx") + T(210, 144, "LV", "tx") + T(160, 196, "(viewed as you face the patient's body: right side on the left)", "tx xs mu2");
+    if (g.valves) [[110, 95, "1"], [210, 95, "2"], [100, 22, "3"], [222, 22, "4"]].forEach(([x, y, n]) => o += C(x, y, 8, "ball") + T(x, y + 4, n, "tx xs dk"));
+    return svg(o);
+  };
+  K.nephron = g => { // schematic nephron; segments numbered unless named
+    const nm = g.names; let o = C(56, 50, 22, "s fillr") + C(56, 50, 12, "cellr") + T(56, 86, nm ? "glomerulus" : "", "tx xs");
+    o += P("M 78 50 C 110 40 110 80 130 60 C 150 40 150 80 150 90 L 150 170 Q 165 190 180 170 L 180 90 C 180 70 210 50 230 70 C 250 90 240 50 260 40 L 260 180", "b w3");
+    const lab = (x, y, t, n) => o += nm ? T(x, y, t, "tx xs", "start") : C(x, y - 4, 8, "ball") + T(x, y, n, "tx xs dk");
+    lab(96, 24, "proximal tubule", "1"); lab(nm ? 60 : 122, 130, "loop of Henle", "2"); lab(196, 30, "distal tubule", "3"); lab(nm ? 196 : 268, nm ? 196 : 120, "collecting duct", "4"); if (!nm) lab(30, 22, "", "0");
+    return svg(o);
+  };
+  K.skin = g => { // epidermis layers (numbered) over dermis
+    const L5 = ["stratum corneum", "stratum lucidum", "stratum granulosum", "stratum spinosum", "stratum basale"];
+    let o = ""; L5.forEach((nm, i) => { o += R(40, 14 + i * 18, 240, 18, "skin" + i, 0) + T(290, 27 + i * 18, g.names ? nm : String(i + 1), "tx xs", "start"); });
+    o += R(40, 104, 240, 70, "dermis", 0) + T(160, 146, "dermis", "tx xs") + P("M 60 160 q 20 -20 40 0 t 40 0 t 40 0 t 40 0 t 40 0", "c w2") + T(30, 60, "epidermis", "tx xs", "end");
+    return svg(o.replace(/text-anchor="end">epidermis/, 'text-anchor="middle" transform="rotate(-90 22 60)">epidermis'));
+  };
+  K.bone = g => { // long bone with numbered regions
+    let o = P("M 60 70 Q 30 70 30 100 Q 30 130 60 130 L 260 130 Q 290 130 290 100 Q 290 70 260 70 Z", "s fillr") + R(80, 88, 160, 24, "marrow", 6) + L(84, 70, 84, 130, "a dash") + L(236, 70, 236, 130, "a dash");
+    [[48, 60, "1"], [160, 60, "2"], [84, 150, "3"]].forEach(([x, y, n]) => o += C(x, y, 8, "ball") + T(x, y + 4, n, "tx xs dk"));
+    return svg(o);
+  };
+  K.membrane = g => { // bilayer with optional channel; sides labeled
+    let o = ""; for (let i = 0; i < 14; i++) { const x = 20 + i * 21; if (g.channel && i >= 6 && i <= 7) continue; o += C(x, 78, 6, "head") + L(x - 2, 84, x - 2, 98, "mu") + L(x + 2, 84, x + 2, 98, "mu") + C(x, 124, 6, "head") + L(x - 2, 104, x - 2, 118, "mu") + L(x + 2, 104, x + 2, 118, "mu"); }
+    if (g.channel) o += R(140, 70, 34, 62, "cellb", 8) + R(150, 70, 14, 62, "fillr", 3);
+    o += T(160, 40, g.out || "outside", "tx xs") + T(160, 166, g.in || "inside", "tx xs");
+    return svg(o);
+  };
+
+  /* ---------- Psych/Soc ---------- */
+  K.gestalt = g => {
+    let o = "";
+    if (g.type === "proximity") [[60, 70], [140, 70], [220, 70]].forEach(([x0, y0]) => { for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) o += C(x0 + i * 16, y0 + j * 22, 6, "dotb"); });
+    else if (g.type === "closure") o += P("M 160 30 A 70 70 0 0 1 226 76 M 226 124 A 70 70 0 0 1 160 170 M 120 158 A 70 70 0 0 1 92 70 M 106 48 A 70 70 0 0 1 140 33", "s w3");
+    else if (g.type === "triangle") [[160, 40], [90, 160], [230, 160]].forEach(([x, y], i) => { const a = [270, 30, 150][i] * Math.PI / 180; o += `<path d="M${x} ${y} L${r1(x + 22 * Math.cos(a - .52))} ${r1(y - 22 * Math.sin(a - .52))} A22 22 0 1 1 ${r1(x + 22 * Math.cos(a + .52))} ${r1(y - 22 * Math.sin(a + .52))} Z" class="pac"/>`; });
+    return svg(o);
+  };
+  K.eye = g => { // cross-section with numbered parts
+    let o = C(170, 100, 70, "s fillr") + P("M 104 76 Q 86 100 104 124", "s w2") + `<ellipse cx="118" cy="100" rx="10" ry="24" class="lensx"/>` + L(108, 66, 108, 82, "b w3") + L(108, 118, 108, 134, "b w3") + P("M 216 48 A 70 70 0 0 1 216 152", "c w3") + R(236, 92, 60, 16, "nerve", 4);
+    [[92, 60, "1"], [118, 140, "2"], [108, 50, "3"], [222, 36, "4"], [282, 84, "5"], [150, 84, "6"]].forEach(([x, y, n]) => o += C(x, y, 8, "ball") + T(x, y + 4, n, "tx xs dk"));
+    return svg(o);
+  };
+  K.glasses = g => svg(P("M 90 40 L 90 170 L 130 170 L 130 40", "s w2") + R(91, 90, 38, 79, "water", 0) + P("M 190 110 L 190 170 L 270 170 L 270 110", "s w2") + R(191, 140, 78, 29, "water", 0) + T(110, 190, "tall, thin", "tx xs") + T(230, 190, "short, wide", "tx xs") + T(160, 24, g.label || "same amount poured into each", "tx xs mu2"));
+  K.maslow = g => { const lv = g.levels || ["self-actualization", "?", "?", "?", "physiological"]; let o = "";
+    lv.forEach((t, i) => { const y = 20 + i * 32, w1 = 40 + i * 50, w2 = 40 + (i + 1) * 50; o += `<path d="M${160 - w1 / 2} ${y} L${160 + w1 / 2} ${y} L${160 + w2 / 2} ${y + 30} L${160 - w2 / 2} ${y + 30} Z" class="lvl${i}"/>` + T(160, y + 20, t, "tx xs"); });
+    return svg(o); };
+  K.asch = g => svg(L(70, 40, 70, 160, "a w3") + T(70, 180, "standard", "tx xs") + L(170, 60, 170, 160, "s w3") + L(220, 40, 220, 160, "s w3") + L(270, 90, 270, 160, "s w3") + T(170, 180, "A", "tx sm") + T(220, 180, "B", "tx sm") + T(270, 180, "C", "tx sm"));
+  K.poppyr = g => { const ages = 8, w = g.wide === "top" ? i => 30 + i * 12 : i => 110 - i * 12; let o = L(160, 14, 160, 180, "mu");
+    for (let i = 0; i < ages; i++) { const y = 166 - i * 19, ww = Math.max(10, w(i)); o += R(160 - ww, y, ww, 16, "cellb", 1) + R(160, y, ww, 16, "cellr", 1); }
+    return svg(o + T(90, 196, "male", "tx xs") + T(230, 196, "female", "tx xs") + `<text x="22" y="100" class="tx xs" text-anchor="middle" transform="rotate(-90 22 100)">age →</text>`); };
+  K.dissim = g => { let o = ""; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const x = 40 + i * 62, y = 20 + j * 56; o += R(x, y, 56, 50, "fillr s", 4); for (let k = 0; k < 6; k++) { const left = i < 2; o += C(x + 10 + (k % 3) * 18, y + 14 + Math.floor(k / 3) * 22, 5, (left ? k < 5 : k < 1) ? "dotb" : "ball"); } } return svg(o + T(160, 196, "each square is a neighborhood", "tx xs mu2")); };
   /* ---------- generic graph (used across subjects) ---------- */
   K.graph = g => { // g.x:[min,max], g.y:[min,max], g.xl, g.yl, g.curves:[{f|pts, c, dash, label}], g.vl:[[x,label]], g.hl:[[y,label]], g.pts:[[x,y,label]], g.noTicks
     const X0 = 46, X1 = 306, Y0 = 170, Y1 = 16, [xa, xb] = g.x || [0, 10], [ya, yb] = g.y || [0, 10];
     const sx = v => X0 + (v - xa) / (xb - xa) * (X1 - X0), sy = v => Y0 - (v - ya) / (yb - ya) * (Y0 - Y1);
-    let o = L(X0, Y0, X1 + 4, Y0, "s") + L(X0, Y0, X0, Y1 - 4, "s") + T((X0 + X1) / 2, 196, g.xl || "", "tx xs") + `<text x="14" y="${(Y0 + Y1) / 2}" class="tx xs" text-anchor="middle" transform="rotate(-90 14 ${(Y0 + Y1) / 2})">${esc(g.yl || "")}</text>`;
+    const ax = g.axis0 ? sx(0) : X0, ay = g.axis0 ? sy(0) : Y0;
+    let o = L(X0, ay, X1 + 4, ay, "s") + L(ax, Y0, ax, Y1 - 4, "s") + T((X0 + X1) / 2, 196, g.xl || "", "tx xs") + `<text x="14" y="${(Y0 + Y1) / 2}" class="tx xs" text-anchor="middle" transform="rotate(-90 14 ${(Y0 + Y1) / 2})">${esc(g.yl || "")}</text>`;
     if (g.xt) g.xt.forEach(([v, lab]) => o += L(sx(v), Y0, sx(v), Y0 + 4, "s") + T(sx(v), Y0 + 14, lab, "tx xs"));
     if (g.yt) g.yt.forEach(([v, lab]) => o += L(X0 - 4, sy(v), X0, sy(v), "s") + T(X0 - 6, sy(v) + 4, lab, "tx xs", "end"));
     (g.hl || []).forEach(([v, lab]) => o += L(X0, sy(v), X1, sy(v), "mu dash") + (lab ? T(X1, sy(v) - 4, lab, "tx xs mu2", "end") : ""));

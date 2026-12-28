@@ -97,6 +97,133 @@ window.DGMAP = (window.DGMAP || []).concat([
 ["An electron in its lowest possible energy level", {k:"levels", n:4}],
 ["Fluorescence occurs when a substance", {k:"levels", n:3, trans:[[1, 3], [3, 2]], tl:["absorb", "emit"]}],
 ]);
+/* ---------- Chem and Orgo (part 2) ---------- */
+window.DGMAP = window.DGMAP.concat([
+["Ammonia (NH₃) has a molecular geometry of", {k:"mol", atoms:[[50, 40, "N", [90]], [22, 78, "H"], [50, 92, "H"], [78, 78, "H"]], bonds:[[0, 1], [0, 2], [0, 3]], caption:"Lewis structure"}],
+["What is the molecular shape of NH₃", {k:"mol", atoms:[[50, 40, "N", [90]], [22, 78, "H"], [50, 92, "H"], [78, 78, "H"]], bonds:[[0, 1], [0, 2], [0, 3]], caption:"Lewis structure"}],
+["Water has a bent shape with a bond angle of about 104.5°", {k:"mol", atoms:[[50, 38, "O", [55, 125]], [24, 76, "H"], [76, 76, "H"]], bonds:[[0, 1], [0, 2]], caption:"Lewis structure"}],
+["CCl₄ is nonpolar even though C–Cl bonds are polar", {k:"mol", atoms:[[50, 50, "C"], [50, 8, "Cl"], [50, 92, "Cl"], [12, 50, "Cl"], [88, 50, "Cl"]], bonds:[[0, 1], [0, 2], [0, 3], [0, 4]], caption:"Lewis structure (flattened)"}],
+["SF₆ has which molecular geometry", {k:"mol", atoms:[[50, 50, "S"], [50, 6, "F"], [50, 94, "F"], [12, 50, "F"], [88, 50, "F"], [24, 22, "F"], [76, 78, "F"]], bonds:[[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6]], caption:"Lewis structure (lone pairs on F not shown)"}],
+["What is the hybridization of the carbon atom in CO₂", {k:"mol", atoms:[[18, 50, "O", [90, 270]], [50, 50, "C"], [82, 50, "O", [90, 270]]], bonds:[[0, 1, 2], [1, 2, 2]]}],
+["How many sigma and pi bonds are in a C≡C triple bond", {k:"mol", atoms:[[10, 50, "H"], [38, 50, "C"], [62, 50, "C"], [90, 50, "H"]], bonds:[[0, 1], [1, 2, 3], [2, 3]], caption:"ethyne"}],
+["The carbon atoms in benzene are", {k:"mol", atoms:[[50, 10], [80, 30], [80, 70], [50, 90], [20, 70], [20, 30]], bonds:[[0, 1, 2], [1, 2], [2, 3, 2], [3, 4], [4, 5, 2], [5, 0]], caption:"benzene"}],
+["A ring is aromatic if it is cyclic, planar, fully conjugated", {k:"mol", atoms:[[50, 10], [80, 30], [80, 70], [50, 90], [20, 70], [20, 30]], bonds:[[0, 1, 2], [1, 2], [2, 3, 2], [3, 4], [4, 5, 2], [5, 0]], caption:"benzene"}],
+["An –OH group on a benzene ring directs incoming electrophiles", {k:"mol", atoms:[[50, 30], [76, 45], [76, 75], [50, 90], [24, 75], [24, 45], [50, 4, "OH"]], bonds:[[0, 1, 2], [1, 2], [2, 3, 2], [3, 4], [4, 5, 2], [5, 0], [0, 6]], caption:"phenol"}],
+["Cis and trans isomers of 2-butene are", {k:"mol", atoms:[[16, 50], [32, 50], [4, 26, "CH₃"], [4, 76, "H"], [44, 26, "CH₃"], [44, 76, "H"], [70, 50], [86, 50], [58, 26, "CH₃"], [58, 76, "H"], [98, 26, "H"], [98, 76, "CH₃"]], bonds:[[0, 1, 2], [0, 2], [0, 3], [1, 4], [1, 5], [6, 7, 2], [6, 8], [6, 9], [7, 10], [7, 11]], caption:"the two forms of 2-butene"}],
+["An SN2 reaction on (R)-2-bromobutane", {k:"mol", atoms:[[50, 50], [50, 14, "Br"], [20, 70, "CH₃"], [80, 70, "CH₂CH₃"], [66, 30, "H"]], bonds:[[0, 1], [0, 2], [0, 3, 1, "w"], [0, 4, 1, "h"]], caption:"(R)-2-bromobutane"}],
+["In a substituted cyclohexane, a bulky group prefers the", {k:"chair", ae:true}],
+["Cyclohexane rings aren't flat; they're puckered", {k:"chair"}],
+["In the boat conformation of cyclohexane, flagpole interactions are", {k:"chair", boat:true}],
+["Eclipsed conformations are higher in energy than staggered ones", {k:"newman", views:["staggered", "eclipsed"]}],
+["On a reaction coordinate diagram, an intermediate differs from a transition state", {k:"rxn", r:3, p:1, peaks:[[.3, 8], [.72, 6.5]], marks:[[.3, "X"], [.5, "Y"]]}],
+["Adding a catalyst to a reaction at equilibrium will", {k:"rxn", r:4, p:2, peaks:[[.5, 9]], cat:true}],
+["A homogeneous catalyst differs from a heterogeneous one", {k:"rxn", r:4, p:2, peaks:[[.5, 9]], cat:true}],
+["On water's phase diagram, the solid-liquid line slopes negatively", {k:"phase", water:true}],
+["On a heating curve, temperature stays constant during melting", {k:"graph", x:[0, 10], y:[0, 10], xl:"heat added", yl:"temperature", curves:[{pts:[[0, 1], [1.2, 3], [3.2, 3], [4.6, 6.5], [8.2, 6.5], [9.6, 9.4]], c:"b"}], notes:[[2.2, 3.6, "melting", "a"], [6.4, 7.1, "boiling", "a"]]}],
+["At the half-equivalence point of a weak acid titrated with strong base", {k:"graph", x:[0, 2], y:[0, 14], xl:"volume of base added", yl:"pH", curves:[{f:v => v < .999 ? 4.75 + Math.log10(Math.max(v, .02) / (1 - v + .001)) : 9 + Math.log10(1 + (v - 1) * 40), c:"b"}], pts:[[.5, 4.75, "half-equivalence"]]}],
+["A compound travels 3 cm while the solvent front travels 6 cm", {k:"tlc", front:.9, spots:[[.5, .45]], dims:[[.45, "3 cm"], [.9, "6 cm"]]}],
+["The retardation factor (Rf) in TLC compares", {k:"tlc", front:.85, spots:[[.3, .25], [.7, .6]]}],
+["In chromatography, the mobile phase carried through the column is called the", {k:"column", label:"stationary phase", mobile:"mobile phase"}],
+["Silica gel in normal-phase chromatography acts as the", {k:"column", label:"silica gel", mobile:"solvent"}],
+["Fractional distillation is more effective than simple distillation", {k:"distill", fractional:true}],
+["Boiling chips are added during distillation to prevent", {k:"distill"}],
+["Simple distillation works well when two liquids differ in boiling point", {k:"distill"}],
+["Vacuum distillation is used when compounds", {k:"distill"}],
+["In liquid-liquid extraction, the two layers form because", {k:"funnel"}],
+["Why do several small extractions remove more solute", {k:"funnel"}],
+["To recover a phenol (pKa ~10) from an ether mixture", {k:"funnel", top:"ether layer", bottom:"aqueous layer (?)"}],
+["In agarose gel electrophoresis, DNA migrates toward the", {k:"gel", top:"wells", bot:"", lanes:[[.2, .45, .7], [.3, .55], [.15, .6, .85]]}],
+["During differential centrifugation of cell lysate, which pellets first", {k:"tube", pellet:"?", speed:"low speed"}],
+["Homogenization followed by centrifugation is used to", {k:"tube", pellet:"pellet", label:"supernatant"}],
+["An IR spectrum shows a strong peak at ~1710 cm⁻¹ and a very broad peak", {k:"ir", dips:[[1710, .85, 22], [2950, .55, 230]]}],
+["An IR spectrum shows a strong, sharp peak near 1710 cm⁻¹ and no broad peak", {k:"ir", dips:[[1710, .85, 22], [2950, .35, 35]]}],
+["In ¹H NMR, a signal split into a triplet indicates", {k:"nmr", peaks:[[1.2, 3, 1], [3.6, 4, .7]]}],
+["In ¹H NMR, the area under a signal (integration) indicates", {k:"nmr", peaks:[[1, 1, 1], [3.7, 1, .35]]}],
+["A proton signal near 9.5–10 ppm in ¹H NMR suggests", {k:"nmr", peaks:[[9.8, 1, .45], [2.2, 1, 1]]}],
+]);
+/* ---------- Bio (part 3) ---------- */
+(() => {
+  const MM = (ticks) => ({k:"graph", x:[0, 20], y:[0, 11], xl:"[S]", yl:"reaction rate (v)", curves:[{f:x => 10 * x / (2 + x), c:"b"}], hl:[[10, "Vmax"]].concat(ticks ? [[5, "½ Vmax"]] : [])});
+  const LB = (two) => ({k:"graph", axis0:true, x:[-.7, 1], y:[-.2, 1.4], xl:"1/[S]", yl:"1/v", curves:[{f:x => .2 + .4 * x, c:"b", label:two ? "no inhibitor" : "", lx:.95}].concat(two ? [{f:x => (.2 + .4 * x) * 2, c:"a", label:"with inhibitor", lx:.8}] : [])});
+  const O2 = {k:"graph", x:[0, 100], y:[0, 100], xl:"P_O₂ (mmHg)", yl:"% hemoglobin saturation", curves:[{f:x => 100 * x ** 2.8 / (26 ** 2.8 + x ** 2.8), c:"b", label:"adult Hb", lx:.7}]};
+  const AP = {k:"graph", x:[0, 6], y:[-90, 50], xl:"time (ms)", yl:"membrane potential (mV)", curves:[{pts:[[0, -70], [1, -70], [1.2, -58], [1.55, 35], [1.8, 20], [2.6, -82], [3.4, -74], [4, -70], [6, -70]], c:"b"}], hl:[[-70, "rest (−70)"], [0, "0 mV"]]};
+  const HORM = (labels) => ({k:"graph", x:[0, 28], y:[0, 10], xl:"day of cycle", yl:"hormone level", xt:[[0, "0"], [7, "7"], [14, "14"], [21, "21"], [28, "28"]], curves:[
+    {f:d => 1 + 8 * Math.exp(-((d - 14) ** 2) / 1.2), c:"a", label:"LH", lx:.48, dx:12},
+    {f:d => .8 + 2.2 * Math.exp(-((d - 13.5) ** 2) / 1.5) + .8 * Math.exp(-((d - 2) ** 2) / 8), c:"d", label:"FSH", lx:.07},
+    {f:d => 1 + 4.5 * Math.exp(-((d - 12) ** 2) / 6) + 2.5 * Math.exp(-((d - 21) ** 2) / 12), c:"b", label:"estrogen", lx:.35},
+    {f:d => .4 + 5.5 * Math.exp(-((d - 21.5) ** 2) / 10), c:"c", label:"progesterone", lx:.78}]});
+  window.DGMAP = window.DGMAP.concat([
+    ["A mixed inhibitor binds both free enzyme and the enzyme-substrate complex", LB(false)],
+    ["A mixed inhibitor that binds the free enzyme more tightly", LB(false)],
+    ["An inhibitor binds only the enzyme-substrate complex. On a Lineweaver-Burk plot", LB(false)],
+    ["On a Lineweaver-Burk plot, the y-intercept equals", LB(false)],
+    ["On a Lineweaver-Burk plot, an inhibitor raises the y-intercept but leaves the x-intercept", {k:"graph", axis0:true, x:[-.7, 1], y:[-.2, 1.4], xl:"1/[S]", yl:"1/v", curves:[{f:x => .2 + .4 * x, c:"b", label:"no inhibitor", lx:.95}, {f:x => .4 + .8 * x, c:"a", label:"with inhibitor", lx:.75}]}],
+    ["An enzyme has Km = 2 mM. At what substrate concentration", MM(true)],
+    ["At very high substrate concentrations, an enzyme's rate approaches Vmax", MM(false)],
+    ["A competitive inhibitor is added to an enzyme-catalyzed reaction", MM(false)],
+    ["Fetal hemoglobin binds 2,3-BPG less tightly than adult hemoglobin", O2],
+    ["Which change shifts the hemoglobin-oxygen dissociation curve to the right", O2],
+    ["Which best explains why hemoglobin's oxygen dissociation curve is sigmoidal", O2],
+    ["Two heterozygotes (Aa × Aa) are crossed", {k:"punnett", top:["A", "a"], left:["A", "a"], p1:"Aa", p2:"Aa"}],
+    ["Two carriers of an autosomal recessive disease have a child who is unaffected", {k:"punnett", top:["A", "a"], left:["A", "a"], p1:"carrier (Aa)", p2:"carrier (Aa)"}],
+    ["Two parents heterozygous for an autosomal recessive trait have 4 children", {k:"punnett", top:["A", "a"], left:["A", "a"], p1:"Aa", p2:"Aa"}],
+    ["A dihybrid cross AaBb × AaBb", {k:"punnett", top:["AB", "Ab", "aB", "ab"], left:["AB", "Ab", "aB", "ab"], p1:"AaBb", p2:"AaBb"}],
+    ["Parents with blood types A (IAi) and B (IBi) have a child", {k:"punnett", top:["Iᴬ", "i"], left:["Iᴮ", "i"], p1:"type A (Iᴬi)", p2:"type B (Iᴮi)"}],
+    ["A man with an X-linked recessive disorder and a carrier woman have a son", {k:"punnett", top:["Xᵃ", "Y"], left:["Xᴬ", "Xᵃ"], p1:"father", p2:"mother"}],
+    ["In an X-linked dominant disorder, an affected father and unaffected mother", {k:"punnett", top:["Xᴬ", "Y"], left:["Xᵃ", "Xᵃ"], p1:"affected father", p2:"unaffected mother"}],
+    ["The rapid depolarization phase of a neuronal action potential is caused by", AP],
+    ["During the absolute refractory period, a neuron", AP],
+    ["Why is the absolute refractory period important", AP],
+    ["An action potential propagates in one direction along an axon", AP],
+    ["Why does a stronger stimulus feel more intense if action potentials are all-or-none", AP],
+    ["The large complex of enzymes working at a replication fork is the", {k:"fork"}],
+    ["Which enzyme relieves the supercoiling that builds up ahead of the replication fork", {k:"fork", ahead:"supercoils"}],
+    ["Why is the lagging strand synthesized as Okazaki fragments", {k:"fork", strands:true}],
+    ["In the lac operon, allolactose acts as an", {k:"operon"}],
+    ["The catabolite activator protein (CAP) binds DNA", {k:"operon", cap:true}],
+    ["Under which conditions is transcription of the E. coli lac operon highest", {k:"operon", cap:true}],
+    ["The trp operon is repressible. When tryptophan is abundant", {k:"operon", parts:[["P", "promoter"], ["O", "operator"], ["trpE", ""], ["trpD", ""], ["trpC", ""]]}],
+    ["During the S phase of the cell cycle", {k:"cycle"}],
+    ["Retinoblastoma protein (Rb) normally blocks cell cycle progression", {k:"cycle", check:"G₁/S checkpoint"}],
+    ["Which valve prevents backflow from the left ventricle into the left atrium", {k:"heart", valves:true}],
+    ["Which structure delays the electrical impulse so the atria can finish", {k:"heart"}],
+    ["Filtrate first enters the nephron at", {k:"nephron"}],
+    ["Which part of the nephron reabsorbs the most filtered sodium and water", {k:"nephron"}],
+    ["The countercurrent multiplier in the loop of Henle", {k:"nephron", names:true}],
+    ["The deepest layer of the epidermis, where new keratinocytes are made", {k:"skin"}],
+    ["The outermost layer of the epidermis, made of dead keratin-filled cells", {k:"skin"}],
+    ["The epidermis gets nutrients from", {k:"skin"}],
+    ["Langerhans cells in the epidermis are", {k:"skin", names:true}],
+    ["The shaft of a long bone is the", {k:"bone"}],
+    ["The LH surge in the menstrual cycle directly triggers", HORM()],
+    ["Which phase of the menstrual cycle is dominated by progesterone", HORM()],
+    ["Channels that are always open, letting ions leak across membranes", {k:"membrane", channel:true}],
+    ["Water moves rapidly across many cell membranes through", {k:"membrane"}],
+  ]);
+})();
+/* ---------- Psych/Soc and research methods (part 4) ---------- */
+(() => {
+  const NORM = {k:"graph", x:[-3.5, 3.5], y:[0, .45], xl:"score", yl:"frequency", curves:[{f:x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI), c:"b"}], vl:[[-1, "−1 SD"], [0, "mean"], [1, "+1 SD"]]};
+  window.DGMAP = window.DGMAP.concat([
+    ["Grouping dots that are close together into clusters is the Gestalt principle", {k:"gestalt", type:"proximity"}],
+    ["Seeing a partly hidden circle as complete reflects the Gestalt principle", {k:"gestalt", type:"closure"}],
+    ["Seeing a group of dots as a triangle even though the lines aren't drawn", {k:"gestalt", type:"triangle"}],
+    ["The blind spot exists because", {k:"eye"}],
+    ["The clear fluid that fills the front of the eye", {k:"eye"}],
+    ["The vascular layer of the eye that supplies the retina", {k:"eye"}],
+    ["The lens changes shape to focus on near objects", {k:"eye"}],
+    ["A 4-year-old says a tall thin glass holds more juice", {k:"glasses"}],
+    ["Ebbinghaus found that relearning a forgotten list takes less time", {k:"graph", x:[0, 30], y:[0, 100], xl:"days since learning", yl:"% retained", curves:[{f:t => 100 * Math.exp(-t / 3.5) * .75 + 25 * Math.exp(-t / 60), c:"b"}]}],
+    ["According to Maslow, which need must be met before a person focuses on esteem", {k:"maslow"}],
+    ["In Maslow's hierarchy, which need must generally be met right after physiological", {k:"maslow"}],
+    ["Asch found conformity increased with group size", {k:"asch"}],
+    ["In Asch's line studies, conformity decreased when", {k:"asch"}],
+    ["A population pyramid with a narrow base and wide top", {k:"poppyr", wide:"top"}],
+    ["The index of dissimilarity measures", {k:"dissim"}],
+    ["In a normal distribution, about what percent of scores fall within 1 standard deviation", NORM],
+    ["A study reports r = −0.8 between screen time and sleep", {k:"graph", x:[0, 10], y:[0, 10], xl:"daily screen time", yl:"hours of sleep", scatter:Array.from({length: 40}, (_, i) => { const x = (i * 7.3) % 10, n = ((i * 37) % 17 - 8) / 8; return [x, Math.max(.3, Math.min(9.7, 8.6 - .7 * x + n * 1.1))]; })}],
+  ]);
+})();
 /* Diagrams for generated questions: each reads the numbers from that version's text, so the picture matches it. */
 window.GDIAG = (() => {
   const N = (q, re, i = 1) => { const m = q.match(re); return m ? m[i] : "?"; };
@@ -127,6 +254,9 @@ window.GDIAG = (() => {
     crit: q => ({k:"refract", ang:50, n1:"dense medium", n2:"air"}),
     wave: q => ({k:"wave", cycles:2, lambda:true}),
     doppler: q => ({k:"doppler"}),
+    gas: q => ({k:"piston", label:N(q, /occupies ([\d.]+) L/) + " L"}),
+    pv: q => ({k:"piston", label:"ΔV = " + N(q, /by ([\d.]+) L/) + " L"}),
+    decay: q => ({k:"decay", kind:/alpha/.test(q) ? "alpha" : "beta"}),
   };
 })();
 (() => {
