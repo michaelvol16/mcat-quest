@@ -1,7 +1,7 @@
 /* MCAT Quest service worker.
    Network first: when online you always get the newest files; offline it falls back to the saved copy. */
-const V = "mcatquest-v17";
-const FILES = ["./", "index.html", "styles.css", "app.js", "q-sci.js", "q-cars.js", "q-extra.js", "q-bio1.js", "q-chem1.js", "q-psy1.js", "q-cars2.js", "q-bio2.js", "q-psy2.js", "q-cars3.js","q-bio3.js","q-chem2.js","q-psy3.js","q-extra2.js","q-chem3.js","q-cars4.js","q-bio4.js","q-psy4.js","q-cars5.js","q-chem4.js","q-bio5.js","q-psy5.js","q-cars6.js","q-chem5.js","q-chem6.js","q-psy6.js","q-psy7.js","q-psy8.js","q-bio6.js","q-bio7.js", "gen.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
+const V = "mcatquest-v18";
+const FILES = ["./", "index.html", "styles.css", "app.js", "q-sci.js", "q-cars.js", "q-extra.js", "q-bio1.js", "q-chem1.js", "q-psy1.js", "q-cars2.js", "q-bio2.js", "q-psy2.js", "q-cars3.js","q-bio3.js","q-chem2.js","q-psy3.js","q-extra2.js","q-chem3.js","q-cars4.js","q-bio4.js","q-psy4.js","q-cars5.js","q-chem4.js","q-bio5.js","q-psy5.js","q-cars6.js","q-chem5.js","q-chem6.js","q-psy6.js","q-psy7.js","q-psy8.js","q-bio6.js","q-bio7.js", "diagrams.js","dg-map.js","gen.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil((async () => {
   const c = await caches.open(V);
   // Save each file on its own, so one missing file can't stop the rest from being saved for offline use.

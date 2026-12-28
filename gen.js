@@ -303,7 +303,8 @@ window.GEN = (() => {
     const t = BY[id]; if (!t) return null;
     const out = t.f(rng(seed | 0));
     while (out.o.length < 4) { out.o.push("None of these"); out.w.push("One of the other answers is correct."); }
-    return {id:`g:${id}:${seed}`, s:"chem", gen:true, d:t.d, c:t.c, t:t.t, q:out.q, o:out.o, a:0, w:out.w, k:out.k};
+    let g; try { const f = window.GDIAG && window.GDIAG[id]; g = f ? f(out.q) : undefined; } catch (e) { g = undefined; }
+    return {id:`g:${id}:${seed}`, s:"chem", gen:true, d:t.d, c:t.c, t:t.t, q:out.q, o:out.o, a:0, w:out.w, k:out.k, g};
   }
   function fromId(gid){ const [, id, seed] = gid.split(":"); return make(id, +seed); }
   function sample(n, opt = {}){

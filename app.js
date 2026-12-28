@@ -217,6 +217,8 @@ function enter(){ app.classList.remove("enter"); void app.offsetWidth; app.class
 const top = (title, back = "home", right = "") => `<div class="top"><button class="iconbtn" data-go="${back}" aria-label="Back">‹</button><div class="title sp">${title}</div>${right}</div>`;
 
 /* ---------------- Sheets ---------------- */
+/* Diagram for a question, if it has one (q.g). Tap it to see it larger. */
+function figHTML(q){ if (!q || !q.g || !window.DIAG) return ""; const svg = DIAG.render(q.g); return svg ? `<figure class="dg" data-act="dgZoom">${svg}</figure>` : ""; }
 function openSheet(html, onClose){ closeSheet(); const el = document.createElement("div"); el.className = "sheet"; el.innerHTML = `<div class="in" role="dialog" aria-modal="true"><div class="grabzone" aria-label="Drag down to close"><div class="grab"></div></div>${html}</div>`;
   // Sheets with their own close button close on an outside tap. Result sheets (Next, Finish, Retry...) only tuck away,
   // leaving a "Continue" button so you can look at the page behind them and then carry on.
@@ -401,7 +403,7 @@ function renderBattle(){
   ${cur.q.p ? `<button class="btn ghost passbtn" data-act="passage">Read the passage</button>` : ""}
   <div class="card">
     ${metaHTML(cur.q, R.combo > 1 ? "Combo x" + R.combo : "")}
-    <p class="qtext">${esc(cur.q.q)}</p>
+    <p class="qtext">${esc(cur.q.q)}</p>${figHTML(cur.q)}
     <div id="hintbox"></div>
     ${optsHTML(cur)}
     <div id="explain"></div>
@@ -696,7 +698,7 @@ function renderQuiz(){
   const cur = R.list[R.i];
   app.innerHTML = top(R.title, R.back, `<span class="pill">${R.i + 1}/${R.list.length}</span>`) + `
   ${cur.q.p ? `<button class="btn ghost passbtn" data-act="passage">Read the passage: ${esc(PASS[cur.q.p].title)}</button>` : ""}
-  <div class="card">${metaHTML(cur.q, R.right + " right")}<p class="qtext">${esc(cur.q.q)}</p>${optsHTML(cur)}<div id="explain"></div></div>`;
+  <div class="card">${metaHTML(cur.q, R.right + " right")}<p class="qtext">${esc(cur.q.q)}</p>${figHTML(cur.q)}${optsHTML(cur)}<div id="explain"></div></div>`;
 }
 function answerQuiz(d){
   if (R.done) return; R.done = true;
@@ -980,7 +982,7 @@ function rapidQ(){
   app.innerHTML = `<div class="top"><button class="iconbtn" data-go="rapidMenu" aria-label="Quit">✕</button><div class="title sp scorebig" id="score" style="font-size:28px">${R.score}</div><span class="pill" id="tleft">60s</span></div>
   <div class="timer"><i id="tbar" style="width:100%"></i></div>
   <div class="card" id="rcard">${metaHTML(R.cur.q, R.combo > 1 ? "Combo x" + R.combo : "")}
-  <p class="qtext">${esc(R.cur.q.q)}</p>${optsHTML(R.cur)}</div>`;
+  <p class="qtext">${esc(R.cur.q.q)}</p>${figHTML(R.cur.q)}${optsHTML(R.cur)}</div>`;
 }
 function answerRapid(d){
   if (R.lock) return; R.lock = true;
@@ -1031,7 +1033,7 @@ function renderReview(){
   const cur = R.list[R.i];
   app.innerHTML = top("Weak Spots", "review", `<span class="pill">${R.i + 1}/${R.list.length}</span>`) + `
   ${cur.q.p ? `<button class="btn ghost passbtn" data-act="passage">Read the passage</button>` : ""}
-  <div class="card">${metaHTML(cur.q)}<p class="qtext">${esc(cur.q.q)}</p>${optsHTML(cur)}<div id="explain"></div></div>`;
+  <div class="card">${metaHTML(cur.q)}<p class="qtext">${esc(cur.q.q)}</p>${figHTML(cur.q)}${optsHTML(cur)}<div id="explain"></div></div>`;
 }
 function answerReview(d){
   if (R.done) return; R.done = true;
@@ -1126,7 +1128,7 @@ function renderParkour(){
   app.innerHTML = top(R.chase ? "Chase Run" : "Parkour Run", "parkourMenu", `${R.chase ? `<span class="pill" id="pkh">${heartSVG(R.hearts > 0)}${heartSVG(R.hearts > 1)}${heartSVG(R.hearts > 2)}</span>` : ""}<span class="pill">${COIN}<span id="pkc">${R.coins}</span></span><span class="pill">${R.i + 1}/5</span>`) + `
   <div class="card" style="padding:12px">
     ${metaHTML(cur.q)}
-    <p class="qtext" style="font-size:16px;margin-bottom:6px">${esc(cur.q.q)}</p>
+    <p class="qtext" style="font-size:16px;margin-bottom:6px">${esc(cur.q.q)}</p>${figHTML(cur.q)}
     <div class="olist">${cur.order.map((o, d) => `<div><b>${LET[d]}</b><span>${esc(cur.q.o[o])}</span></div>`).join("")}</div>
   </div>
   <div class="pk" style="margin-top:10px"><canvas id="pkc-cv" width="560" height="480" aria-label="Parkour level"></canvas></div>
@@ -1382,6 +1384,7 @@ app.addEventListener("click", onClick);
 document.addEventListener("touchend", () => MUSIC.unlock(), {passive:true}); document.body.addEventListener("click", e => { if (e.target.closest(".sheet")) onClick(e); });
 function onClick(e){
   const sn = e.target.closest("[data-sent]"); if (sn) return tapSentence(sn);
+  const fg = e.target.closest(".dg[data-act='dgZoom']"); if (fg) { sfx("tap"); return openSheet(`<div class="dg zoom">${fg.innerHTML}</div><button class="btn" data-act="closesheet" style="width:100%">Back</button>`); }
   const b = e.target.closest("button"); if (!b) return;
   MUSIC.unlock();
   const ds = b.dataset;
