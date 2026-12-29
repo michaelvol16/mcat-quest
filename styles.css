@@ -370,3 +370,11 @@ details.miss summary{font-weight:800;cursor:pointer}
 .dg text.z-sub.z-dk,.dg text.z-xxs.z-dk{fill:#102a2c}
 .cat i{text-align:right;white-space:nowrap}.cat i em{font-style:normal;color:var(--ok,#4ade80)}
 .cat.on i em{color:#0d5a30}
+/* Codex grid: flat flip (no 3D layers) so long lists stay light on phones */
+.cgrid .fc{perspective:none}.cgrid .fc .in{transform-style:flat;transition:none}.cgrid .fc.flip .in{transform:none}
+.cgrid .fc .face{backface-visibility:visible;-webkit-backface-visibility:visible}.cgrid .fc .back{transform:none;display:none}
+.cgrid .fc.flip .front{display:none}.cgrid .fc.flip .back{display:flex;animation:fcIn .22s ease-out}
+@keyframes fcIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.unitstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.unitstrip::-webkit-scrollbar{display:none}
+.unitstrip .chip{flex:0 0 auto;white-space:nowrap}.unitstrip .chip small{font-size:11px;opacity:.75;margin-left:2px}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.pager span{font-weight:800;color:var(--mute);font-size:14px;white-space:nowrap}.pager .btn{flex:0 0 auto;min-width:96px;padding-left:14px;padding-right:14px}

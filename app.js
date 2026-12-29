@@ -925,16 +925,46 @@ function endMatch(win){
 /* ---------- Codex ---------- */
 let codexSec = "chem", flipped = {};
 function codexChip(q){ const c = document.createElement("div"); c.className = "cchip"; c.innerHTML = `<b>+ Codex card</b>${esc(q.t)}`; document.body.appendChild(c); setTimeout(() => c.remove(), 2200); }
+let codexView = "got", codexUnit = "all", codexDiff = "any", codexPage = 0;
+const CODEX_PER = 20;
+function codexPool(){ // cards in the chosen section, unit and difficulty, before the status filter
+  return QB.filter(q => q.s === codexSec && (codexUnit === "all" || q.c === codexUnit) && (codexDiff === "any" || q.d === +codexDiff));
+}
+function codexFilter(list){
+  const have = new Set(S.codex), missed = q => { const sn = S.seen[q.id]; return sn && sn.n > sn.c; };
+  return codexView === "got" ? list.filter(q => have.has(q.id)) : codexView === "missed" ? list.filter(q => have.has(q.id) && missed(q)) : codexView === "locked" ? list.filter(q => !have.has(q.id)) : list;
+}
 SCREENS.codex = () => {
-  const list = QB.filter(q => q.s === codexSec), got = list.filter(q => S.codex.includes(q.id));
-  app.innerHTML = top("Codex", "home", `<span class="pill">${S.codex.length}/${QB.length}</span>`) + `
-  <p class="muted" style="margin:0 0 10px">Every question you get right unlocks its high-yield card. Tap a card to flip it.</p>
-  <div class="chips">${ORDER.map(s => `<button class="chip" data-csec="${s}" aria-pressed="${codexSec === s}">${SEC[s].name} ${QB.filter(q => q.s === s && S.codex.includes(q.id)).length}/${QB.filter(q => q.s === s).length}</button>`).join("")}</div>
-  <button class="btn" data-act="study" style="width:100%;margin:12px 0" ${got.length ? "" : "disabled"}>Study ${got.length} card${got.length === 1 ? "" : "s"} as flashcards</button>
-  <div class="cgrid">${list.map(q => S.codex.includes(q.id) ? `<button class="fc ${flipped[q.id] ? "flip" : ""}" data-card="${q.id}" style="--c:${SEC[q.s].c}"><div class="in"><div class="face front"><small>Stage ${q.st}</small><b>${esc(q.t)}</b><span>Tap to flip</span></div><div class="face back"><small>${esc(q.t)}</small>${esc(q.k)}</div></div></button>` : `<div class="fc locked"><div class="in"><div class="face front"><small>Stage ${q.st}</small><b>???</b><span>Answer it right to unlock</span></div></div></div>`).join("")}</div>`;
+  const have = new Set(S.codex), secQ = QB.filter(q => q.s === codexSec), gotN = l => l.filter(q => have.has(q.id)).length;
+  const pool = codexPool(), view = codexFilter(pool), pages = Math.max(1, Math.ceil(view.length / CODEX_PER));
+  codexPage = Math.min(codexPage, pages - 1); const shown = view.slice(codexPage * CODEX_PER, codexPage * CODEX_PER + CODEX_PER);
+  const studyN = codexView === "locked" ? 0 : view.filter(q => have.has(q.id)).length;
+  const card = q => have.has(q.id) ? `<button class="fc ${flipped[q.id] ? "flip" : ""}" data-card="${q.id}" style="--c:${SEC[q.s].c}"><div class="in"><div class="face front"><small>${esc(q.c || "")}${q.st ? " · Stage " + q.st : ""}</small><b>${esc(q.t)}</b><span>Tap to flip</span></div><div class="face back"><small>${esc(q.t)}</small>${esc(q.k)}</div></div></button>`
+    : `<div class="fc locked"><div class="in"><div class="face front"><small>${esc(q.c || "")}${q.st ? " · Stage " + q.st : ""}</small><b>???</b><span>Answer it right to unlock</span></div></div></div>`;
+  const pager = view.length > CODEX_PER ? `<div class="pager"><button class="btn ghost sp" data-cpage="${codexPage - 1}" ${codexPage ? "" : "disabled"}>‹ Prev</button><span>Page ${codexPage + 1} of ${pages}</span><button class="btn ghost sp" data-cpage="${codexPage + 1}" ${codexPage + 1 < pages ? "" : "disabled"}>Next ›</button></div>` : "";
+  const units = SEC_CATS[codexSec] || [];
+  app.innerHTML = top("Codex", "home", `<span class="pill">${S.codex.filter(id => QB.some(q => q.id === id)).length}/${QB.length}</span>`) + `
+  <p class="muted" style="margin:0 0 10px">Every question you get right unlocks its high-yield card. Pick a unit and filters, then tap a card to flip it.</p>
+  <div class="sect">Section</div>
+  <div class="chips">${ORDER.map(sec => { const l = QB.filter(q => q.s === sec); return `<button class="chip" data-csec="${sec}" aria-pressed="${codexSec === sec}">${SEC[sec].name} ${gotN(l)}/${l.length}</button>`; }).join("")}</div>
+  <div class="sect">Unit</div>
+  <div class="unitstrip"><button class="chip" data-cunit="all" aria-pressed="${codexUnit === "all"}">All ${gotN(secQ)}/${secQ.length}</button>${units.map(c => { const l = secQ.filter(q => q.c === c); return `<button class="chip" data-cunit="${c}" aria-pressed="${codexUnit === c}">${c} <small>${gotN(l)}/${l.length}</small></button>`; }).join("")}</div>
+  <p class="small muted" style="margin:6px 2px 0">${codexUnit === "all" ? "All units in " + SEC[codexSec].name : esc(codexUnit + ": " + (CAT[codexUnit] || ""))}</p>
+  <div class="sect">Show</div>
+  <div class="chips">${[["got", "Unlocked"], ["missed", "Missed before"], ["locked", "Locked"], ["all", "All"]].map(([k, l]) => `<button class="chip" data-cview="${k}" aria-pressed="${codexView === k}">${l} ${codexFilterCount(pool, k)}</button>`).join("")}</div>
+  <div class="sect">Difficulty</div>
+  <div class="chips">${[["any", "Any"], ["1", "Easy"], ["2", "Medium"], ["3", "Hard"]].map(([k, l]) => `<button class="chip" data-cdiff="${k}" aria-pressed="${codexDiff === k}">${l}</button>`).join("")}</div>
+  <button class="btn" data-act="study" style="width:100%;margin:14px 0 12px" ${studyN ? "" : "disabled"}>Study ${studyN} card${studyN === 1 ? "" : "s"} as flashcards</button>
+  ${pager}
+  ${view.length ? `<div class="cgrid">${shown.map(card).join("")}</div>` : `<p class="muted center" style="margin:18px 0">${codexView === "locked" ? "Everything here is unlocked. Nice work!" : codexView === "missed" ? "No missed cards here. Cards you once got wrong show up here after you unlock them." : "No cards here yet. Get questions right in this unit to unlock them."}</p>`}
+  ${pager ? `<div style="margin-top:12px">${pager}</div>` : ""}`;
+  const u = document.querySelector(".unitstrip"), on = u && u.querySelector('[aria-pressed="true"]');
+  if (on && (on.offsetLeft < u.scrollLeft || on.offsetLeft + on.offsetWidth > u.scrollLeft + u.clientWidth)) u.scrollLeft = Math.max(0, on.offsetLeft - 16);
 };
+function codexRedraw(){ const y = window.scrollY, u0 = document.querySelector(".unitstrip"), sx = u0 ? u0.scrollLeft : 0; SCREENS.codex(); window.scrollTo(0, y); const u = document.querySelector(".unitstrip"), on = u && u.querySelector('[aria-pressed="true"]'); if (u && on && on.offsetLeft >= sx && on.offsetLeft + on.offsetWidth <= sx + u.clientWidth) u.scrollLeft = sx; }
+function codexFilterCount(pool, k){ const v = codexView; codexView = k; const n = codexFilter(pool).length; codexView = v; return n; }
 function study(){
-  const got = shuffle(QB.filter(q => q.s === codexSec && S.codex.includes(q.id)));
+  const have = new Set(S.codex), got = shuffle(codexFilter(codexPool()).filter(q => have.has(q.id)));
   if (!got.length) return;
   R = {kind:"study", list:got, i:0, flip:false};
   renderStudy(); enter();
@@ -1402,7 +1432,11 @@ function onClick(e){
   if (ds.trgen) { trGen = ds.trgen === "1"; sfx("tap"); const y = scrollY; go("train"); return scrollTo(0, y); }
   if (ds.mapnode) { const [s, i] = ds.mapnode.split("|"); return walkTo(s, +i); }
   if (ds.pkmode) { pkChase = ds.pkmode === "chase"; sfx("tap"); return go("parkourMenu"); }
-  if (ds.csec) { codexSec = ds.csec; sfx("tap"); return go("codex"); }
+  if (ds.csec) { codexSec = ds.csec; codexUnit = "all"; codexPage = 0; sfx("tap"); return go("codex"); }
+  if (ds.cunit) { codexUnit = ds.cunit; codexPage = 0; sfx("tap"); return codexRedraw(); }
+  if (ds.cview) { codexView = ds.cview; codexPage = 0; sfx("tap"); return codexRedraw(); }
+  if (ds.cdiff) { codexDiff = ds.cdiff; codexPage = 0; sfx("tap"); return codexRedraw(); }
+  if (ds.cpage != null) { codexPage = Math.max(0, +ds.cpage); sfx("tap"); SCREENS.codex(); const g = document.querySelector(".cgrid, .pager"); if (g) g.scrollIntoView({block:"start"}); return; }
   if (ds.card) { flipped[ds.card] = !flipped[ds.card]; b.classList.toggle("flip"); sfx("tap"); return; }
   if (ds.match != null) { sfx("tap"); return startMatch(+ds.match); }
   if (ds.ml != null) return pickMatch("L", +ds.ml, b);
