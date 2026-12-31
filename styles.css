@@ -378,3 +378,28 @@ details.miss summary{font-weight:800;cursor:pointer}
 .unitstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.unitstrip::-webkit-scrollbar{display:none}
 .unitstrip .chip{flex:0 0 auto;white-space:nowrap}.unitstrip .chip small{font-size:11px;opacity:.75;margin-left:2px}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.pager span{font-weight:800;color:var(--mute);font-size:14px;white-space:nowrap}.pager .btn{flex:0 0 auto;min-width:96px;padding-left:14px;padding-right:14px}
+/* Weak Spots and Mini Courses */
+.planrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mode.plan{grid-template-columns:44px minmax(0,1fr);padding:10px}.mode.plan .mi{width:44px;height:44px}.mode.plan span{font-size:12px}
+.plan-card{background:var(--panel);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 5px 0 #0b2224;border-left:5px solid var(--bad)}
+.plan-card.close{border-left-color:var(--gold)}.plan-card.mastered{border-left-color:var(--ok)}
+.pc-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.pc-top small{display:block;color:var(--mute);font-weight:800;font-size:12px}.pc-top b{font-size:17px}
+.pbar{height:10px;border-radius:99px;background:#0b2224;margin-top:10px;overflow:hidden}.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--bad),var(--gold))}
+.plan-card.close .pbar i{background:var(--gold)}.plan-card.mastered .pbar i{background:var(--ok)}
+.traps{display:grid;gap:8px;margin-top:10px}.trap{background:#0b2224;border-radius:12px;padding:10px;font-size:14px;display:grid;gap:2px}
+.trap small{color:var(--mute);font-weight:900;font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-top:4px}.trap small:first-child{margin-top:0}.trap b{color:#ff9a9a}.trap .ok{color:var(--ok);font-weight:800}
+.pc-btns{display:flex;gap:10px;margin-top:12px;align-items:center}.pc-btns .btn{min-height:44px}
+.stpill{flex:0 0 auto;font-size:11px;font-weight:900;padding:5px 9px;border-radius:99px;white-space:nowrap}
+.st-weak{background:#7a2a2d;color:#ffd4d4}.st-close{background:#5a4a12;color:#ffe9a8}.st-ok{background:#1e6b46;color:#d4ffe6}.st-few{background:#24484c;color:#c9d8d6}.st-done{background:#1d4f7a;color:#d6ecff}.st-new{background:#24484c;color:#9fb8b6}
+.chip.done{background:#1e6b46}
+.crs-search{width:100%;margin:12px 0 2px;padding:12px 14px;border-radius:14px;border:2px solid #24484c;background:var(--panel);color:var(--ink);font:inherit;font-weight:700}
+.crs-list{display:grid;gap:8px}.crs-row{color:var(--ink,#fff);width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--panel);border-radius:14px;padding:12px 14px;box-shadow:0 4px 0 #0b2224;min-height:56px}
+.crs-row b{display:block;font-size:15px}.crs-row span:not(.stpill){font-size:12px;color:var(--mute);font-weight:700}
+.crs-head{margin:4px 0 12px}.crs-head small{color:var(--mute);font-weight:800}.crs-head h2{margin:4px 0;font-size:24px}
+.lesson{padding:14px 16px;margin-bottom:12px;line-height:1.5}.lesson p{margin:6px 0;font-weight:600}.lh{font-weight:900;font-size:17px;margin-bottom:4px;color:var(--gold)}
+.keys{margin:6px 0 0;padding-left:20px;font-weight:700;display:grid;gap:6px}
+.eqbox{background:#0b2224;border-radius:12px;padding:10px 12px;margin:10px 0;font-family:ui-monospace,Menlo,monospace;font-size:14px;display:grid;gap:4px;color:#d6ecff;overflow-x:auto}
+.ex{background:var(--panel);border-radius:16px;padding:14px;margin-bottom:12px}.ex p{margin:0 0 8px;font-weight:700}.ex p small,.qc-q small{display:block;color:var(--gold);font-weight:900;font-size:12px}
+.ex ol{margin:0 0 10px;padding-left:22px;display:grid;gap:6px;font-weight:600}.ex .btn{width:100%}
+.trapitem{display:grid;gap:2px;padding:8px 0;border-bottom:1px solid #24484c}.trapitem:last-child{border:0}.trapitem b{color:#ff9a9a}.trapitem span{font-weight:600}
+.qc{background:var(--panel);border-radius:16px;padding:14px;margin-bottom:12px}.qc-q{margin:0 0 10px;font-weight:800}

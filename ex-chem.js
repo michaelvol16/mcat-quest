@@ -35,7 +35,7 @@ window.CONCEPTS = (window.CONCEPTS || []).concat([
 {s:["chem", "bio"], re:/continuity|a1v1|a₁v₁|flow rate|narrow\w* (pipe|section|vessel)|volume flow/i, cap:"Flow rate Q = Av is constant, so fluid speeds up where the pipe narrows.",
  g:{k:"pipe", v1:"slow", v2:"fast", a1:"A₁ big", a2:"A₂ small"}},
 {s:["chem", "bio"], re:/bernoulli|venturi/i, cap:"Faster flow means lower pressure (same height).",
- g:{k:"pipe", gauges:true}},
+ g:{k:"pipe", gauges:"show", v1:"slow", v2:"fast"}},
 {s:["chem", "bio"], re:/poiseuille|viscosity|resistance to (blood )?flow|radius to the fourth|r\^4|r⁴|laminar|turbulen/i, cap:"Flow ∝ r⁴: halving a vessel's radius cuts flow to 1/16.",
  g:{k:"grid", cols:["Change", "Effect on flow"], rows:[["radius × 2", "flow × 16"], ["radius ÷ 2", "flow ÷ 16"], ["length × 2", "flow ÷ 2"], ["viscosity × 2", "flow ÷ 2"]], foot:"Q = πr⁴ΔP / 8ηL"}},
 {s:"chem", re:/surface tension|capillar\w* (action|rise)|meniscus|cohesi|adhesi/i, cap:"Adhesion stronger than cohesion gives a concave meniscus and capillary rise (water). Mercury does the opposite.",

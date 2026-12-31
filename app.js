@@ -24,7 +24,7 @@ const SEC = {
 const ORDER = ["chem","cars","bio","psy"];
 const QB = window.QB || [], PASS = window.PASSAGES || {};
 const cnt = {};
-QB.forEach(q => { cnt[q.s] = (cnt[q.s] || 0) + 1; q.id = q.s + cnt[q.s]; if (q.a == null) q.a = 0; });
+QB.forEach(q => { if (!q.id) { cnt[q.s] = (cnt[q.s] || 0) + 1; q.id = q.s + cnt[q.s]; } if (q.a == null) q.a = 0; });
 /* Difficulty and AAMC tags for the original campaign questions (later banks carry their own) */
 const ORIG_C = {bio:"1A 1D 1D 1D 1A 1D 1B 1C 1B 1B 1C 1B 2A 2A 2B 2C 2B 2A 3B 3A 3B 3B 3B 3B 1A 1D 1C 1D 1A 3A", chem:"5E 4E 4B 5A 5B 4C 5D 5D 4D 5D 5D 5C 4A 4A 4B 4B 4A 4B 4C 4C 4D 4D 4D 4C 5A 5E 5E 5E 5A 4C", psy:"6A 6B 6A 7A 6A 6A 7C 7C 7C 6B 6B 6B 6C 8A 7A 6C 7A 8A 8B 8C 7B 7B 7A 7B 10A 9A 9B RM 10A 8C"};
 const CARS_SKILL = t => /Main idea|Detail|Vocabulary|Tone/.test(t) ? "FC" : /Application|Strengthen/.test(t) ? "RB" : "RW";
@@ -134,8 +134,13 @@ function addXP(n){
   if (after > before) { toast("Level up! Level " + after + ": " + titleOf(after)); sfx("lvl"); confetti(160); }
   if (after >= 5) award("lvl5");
 }
-function record(q, ok, mode){
+let QSHOW = {id:null, t:0, help:false};
+function record(q, ok, mode, pick){
   touchStreak();
+  if (!S.log) S.log = [];
+  const ms = QSHOW.id === q.id && QSHOW.t ? Date.now() - QSHOW.t : 0, k = window.CRS ? CRS.courseOf(q) : null;
+  S.log.push({i:q.id, s:q.s, c:q.c || null, k, ok:ok ? 1 : 0, ms, h:QSHOW.id === q.id && QSHOW.help ? 1 : 0, p:pick == null ? null : pick, t:Date.now()});
+  if (S.log.length > 3000) S.log.splice(0, S.log.length - 3000);
   const st = S.stats[q.s] || (S.stats[q.s] = {n:0,c:0}); st.n++; if (ok) st.c++;
   const sn = S.seen[q.id] || (S.seen[q.id] = {n:0,c:0}); sn.n++; if (ok) sn.c++;
   if (q.c) { const cs = S.cstats[q.c] || (S.cstats[q.c] = {n:0,c:0}); cs.n++; if (ok) cs.c++; }
@@ -252,6 +257,8 @@ const ICON = {
   match:`<svg viewBox="0 0 40 40"><rect x="4" y="8" width="16" height="22" rx="4" fill="#ffc845" transform="rotate(-10 12 19)"/><rect x="20" y="10" width="16" height="22" rx="4" fill="#b48cff" transform="rotate(10 28 21)"/><path d="M15 20 H25" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
   chest:`<svg viewBox="0 0 64 56"><g class="lid"><path d="M6 24 Q32 0 58 24 Z" fill="#d9822b" stroke="#5a2f0a" stroke-width="3"/></g><rect x="6" y="24" width="52" height="28" rx="4" fill="#b5651d" stroke="#5a2f0a" stroke-width="3"/><rect x="6" y="32" width="52" height="5" fill="#8a4a12"/><rect x="27" y="26" width="10" height="12" rx="2" fill="#ffc845" stroke="#7a5a00" stroke-width="2"/><g class="gems"><circle cx="22" cy="20" r="5" fill="#4fb3ff"/><circle cx="32" cy="15" r="5" fill="#3ddc84"/><circle cx="42" cy="20" r="5" fill="#ff5a5f"/></g></svg>`,
   patient:`<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#cfe9ff"/><circle cx="24" cy="19" r="8" fill="#f3cfa8"/><path d="M10 42 Q24 26 38 42" fill="#7fb8e6"/><rect x="20" y="30" width="8" height="2.5" fill="#fff"/><rect x="22.75" y="27.25" width="2.5" height="8" fill="#fff"/></svg>`,
+  plan:`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="#fff" stroke-width="3.5"/><circle cx="20" cy="20" r="8" fill="none" stroke="#ff8a8a" stroke-width="3.5"/><circle cx="20" cy="20" r="2.6" fill="#fff"/><path d="M28 6 L34 6 L34 12 M34 6 L22 18" stroke="#ffc845" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  course:`<svg viewBox="0 0 40 40"><path d="M4 12 L20 5 L36 12 L20 19Z" fill="#ffc845" stroke="#7a5a00" stroke-width="1.5"/><path d="M10 15 V25 Q20 31 30 25 V15 L20 19Z" fill="#fff"/><path d="M34 13 V24" stroke="#ffc845" stroke-width="2.5"/><circle cx="34" cy="26" r="2.5" fill="#ffc845"/></svg>`,
   profile:`<svg viewBox="0 0 40 40"><path d="M20 3 L24 14 L36 14 L26 21 L30 33 L20 26 L10 33 L14 21 L4 14 L16 14Z" fill="#ffc845" stroke="#7a5a00" stroke-width="2"/></svg>`
 };
 
@@ -265,7 +272,7 @@ const top = (title, back = "home", right = "") => `<div class="top"><button clas
 /* ---------------- Sheets ---------------- */
 /* Diagram for a question, if it has one (q.g). Tap it to see it larger. */
 function solHTML(q){ if (!window.SOLFIG || !window.DIAG) return ""; let f = null; try { f = SOLFIG(q); } catch (e) { return ""; } if (!f) return ""; const svg = DIAG.render(f.g); return svg ? `<figure class="dg sol" data-act="dgZoom"><span class="dgh">${f.h === "Concept" ? "Concept diagram" : f.h === "Labeled" ? "Labeled diagram" : "Solved diagram"}</span>${svg}${f.cap ? `<figcaption>${esc(f.cap)}</figcaption>` : ""}</figure>` : ""; }
-function figHTML(q){ if (!q || !q.g || !window.DIAG) return ""; const svg = DIAG.render(q.g); return svg ? `<figure class="dg" data-act="dgZoom">${svg}</figure>` : ""; }
+function figHTML(q){ if (q && q.id !== QSHOW.id) QSHOW = {id:q.id, t:Date.now(), help:false}; if (!q || !q.g || !window.DIAG) return ""; const svg = DIAG.render(q.g); return svg ? `<figure class="dg" data-act="dgZoom">${svg}</figure>` : ""; }
 function openSheet(html, onClose){ closeSheet(); const el = document.createElement("div"); el.className = "sheet"; el.innerHTML = `<div class="in" role="dialog" aria-modal="true"><div class="grabzone" aria-label="Drag down to close"><div class="grab"></div></div>${html}</div>`;
   // Sheets with their own close button close on an outside tap. Result sheets (Next, Finish, Retry...) only tuck away,
   // leaving a "Continue" button so you can look at the page behind them and then carry on.
@@ -364,6 +371,8 @@ SCREENS.home = () => {
       <div class="wp">${d}/${nStages(s)} cleared · ★${worldStars(s)}</div>
     </button>`; }).join("")}</div>
   <button class="mode train" data-go="train"><div class="mi" style="background:#ffc845">${ICON.train}</div><div><b>Training Grounds</b><span>${QB.length} hand-written + ${GEN.variants.toLocaleString()} generated questions. Filter by AAMC category and difficulty</span></div><span></span></button>
+  <div class="planrow"><button class="mode plan" data-go="plan"><div class="mi" style="background:#7a2a2d">${ICON.plan}</div><div><b>Weak Spots</b><span>Your study plan from your mistakes</span></div></button>
+  <button class="mode plan" data-go="courses"><div class="mi" style="background:#1d4f7a">${ICON.course}</div><div><b>Mini Courses</b><span>${(window.COURSES || []).length} lessons with practice</span></div></button></div>
   <div class="sect">Challenges</div>
   <div class="modes">
     <button class="mode" data-go="daily"><div class="mi" style="background:#1d4f7a">${ICON.daily}</div><div><b>Daily Challenge</b><span>5 new questions every day. Keep your streak alive</span></div>${S.daily[dkey(new Date())] == null ? '<span class="badge">NEW</span>' : `<span class="pill">${S.daily[dkey(new Date())]}/5</span>`}</button>
@@ -376,7 +385,7 @@ SCREENS.home = () => {
   <div class="modes">
     <button class="mode" data-go="rapidMenu"><div class="mi" style="background:#4a3a0a">${ICON.rapid}</div><div><b>Rapid Fire</b><span>60 seconds. Combos multiply your score. Best: ${S.best.rapid}</span></div><span></span></button>
     <button class="mode" data-go="parkourMenu"><div class="mi" style="background:#145a68">${ICON.parkour}</div><div><b>Parkour Run</b><span>Jump across rooftops to land on your answer</span></div><span></span></button>
-    <button class="mode" data-go="review"><div class="mi" style="background:#1e6b46">${ICON.review}</div><div><b>Weak Spots</b><span>Replay the questions you missed until they stick</span></div>${S.missed.length ? `<span class="badge">${S.missed.length}</span>` : "<span></span>"}</button>
+    <button class="mode" data-go="review"><div class="mi" style="background:#1e6b46">${ICON.review}</div><div><b>Redo Missed</b><span>Replay every question you missed until it sticks</span></div>${S.missed.length ? `<span class="badge">${S.missed.length}</span>` : "<span></span>"}</button>
     <button class="mode" data-go="codex"><div class="mi" style="background:#1d4f7a">${ICON.codex}</div><div><b>Codex</b><span>Your collection of high-yield flashcards</span></div><span class="pill">${S.codex.length}/${QB.length}</span></button>
     <button class="mode" data-go="profile"><div class="mi" style="background:#4b2c8a">${ICON.profile}</div><div><b>Profile, Badges & Shop</b><span>${S.badges.length}/${BADGES.length} badges · spend coins on gear</span></div><span></span></button>
   </div>
@@ -476,8 +485,8 @@ function removeWrong(n){
 function useItem(k){
   if (!R || R.kind !== "camp" || R.done || !S.items[k]) return;
   const cur = R.list[R.i];
-  if (k === "fifty") { if (R.gone.length >= 2) return toast("Already narrowed down"); removeWrong(2 - R.gone.length); R.used = true; sfx("tap"); }
-  if (k === "hint") { const h = document.getElementById("hintbox"); if (h.innerHTML) return; h.innerHTML = `<div class="takeaway"><small>Hint</small>${esc(cur.q.k)}</div>`; R.used = true; sfx("tap"); }
+  if (k === "fifty") { if (R.gone.length >= 2) return toast("Already narrowed down"); removeWrong(2 - R.gone.length); R.used = true; QSHOW.help = true; sfx("tap"); }
+  if (k === "hint") { const h = document.getElementById("hintbox"); if (h.innerHTML) return; h.innerHTML = `<div class="takeaway"><small>Hint</small>${esc(cur.q.k)}</div>`; R.used = true; QSHOW.help = true; sfx("tap"); }
   if (k === "shield") { if (R.shield) return toast("Shield already up"); R.shield = true; document.getElementById("heroS")?.classList.add("shielded"); sfx("shield"); }
   if (k === "potion") { if (R.hearts >= (R.maxH || 3)) return toast("Hearts are already full"); R.hearts++; document.getElementById("hearts").innerHTML = heartsRow(); anim("heroS", "healed"); sfx("heal"); }
   S.items[k]--; save(); refreshItems();
@@ -494,7 +503,7 @@ function answerCamp(d){
   if (R.done) return; R.done = true;
   const cur = R.list[R.i], ok = cur.order[d] === cur.q.a; cur.ok = ok;
   markOpts(cur, d);
-  record(cur.q, ok, "camp");
+  record(cur.q, ok, "camp", cur.order[d]);
   if (ok) {
     R.correct++; R.combo++; S.maxCombo = Math.max(S.maxCombo, R.combo);
     if (R.combo >= 5) award("combo5"); if (R.combo >= 10) award("combo10");
@@ -750,12 +759,12 @@ function renderQuiz(){
 function answerQuiz(d){
   if (R.done) return; R.done = true;
   const cur = R.list[R.i], ok = cur.order[d] === cur.q.a; cur.ok = ok;
-  markOpts(cur, d); record(cur.q, ok, R.mode); sfx(ok ? "ok" : "bad"); if (ok) R.right++; else missFX();
+  markOpts(cur, d); record(cur.q, ok, R.mode, cur.order[d]); sfx(ok ? "ok" : "bad"); if (ok) R.right++; else missFX();
   const last = R.i + 1 >= R.list.length, ex = document.getElementById("explain");
   ex.innerHTML = `<div class="explain">${explainHTML(cur.q, cur.order, d, ok)}<button class="btn" data-act="nextQuiz" style="width:100%">${last ? "See results" : "Next ›"}</button></div>`;
   setTimeout(() => ex.scrollIntoView({behavior:"smooth", block:"start"}), 300);
 }
-function nextQuiz(){ if (R.i + 1 >= R.list.length) return R.onEnd(R); R.i++; R.done = false; renderQuiz(); enter(); window.scrollTo(0, 0); const a = R.list[R.i - 1].q.p, b = R.list[R.i].q.p; if (b && b !== a) openPassage(b, true); }
+function nextQuiz(){ if (R.i + 1 >= R.list.length) return R.onEnd ? R.onEnd(R) : go(typeof R.back === "string" ? R.back : "home"); R.i++; R.done = false; renderQuiz(); enter(); window.scrollTo(0, 0); const a = R.list[R.i - 1].q.p, b = R.list[R.i].q.p; if (b && b !== a) openPassage(b, true); }
 
 /* ---------- Training Grounds: pick section, AAMC category, difficulty, length ---------- */
 let trSec = "bio", trCat = "all", trLen = 10, trGen = true;
@@ -1065,7 +1074,7 @@ function rapidQ(){
 function answerRapid(d){
   if (R.lock) return; R.lock = true;
   const cur = R.cur, ok = cur.order[d] === cur.q.a; R.total++;
-  markOpts(cur, d); record(cur.q, ok, "rapid");
+  markOpts(cur, d); record(cur.q, ok, "rapid", cur.order[d]);
   if (ok) { R.right++; R.combo++; R.score += 100 + Math.min(R.combo - 1, 10) * 25; S.maxCombo = Math.max(S.maxCombo, R.combo); if (R.combo >= 5) award("combo5"); if (R.combo >= 10) award("combo10"); sfx("ok"); anim("rcard", "flash-ok"); }
   else { R.combo = 0; R.end -= 5000; R.misses.push({cur, d}); sfx("bad"); anim("rcard", "flash-bad"); }
   const sc = document.getElementById("score"); if (sc) sc.textContent = R.score;
@@ -1116,7 +1125,7 @@ function renderReview(){
 function answerReview(d){
   if (R.done) return; R.done = true;
   const cur = R.list[R.i], ok = cur.order[d] === cur.q.a;
-  markOpts(cur, d); record(cur.q, ok, "review"); sfx(ok ? "ok" : "bad");
+  markOpts(cur, d); record(cur.q, ok, "review", cur.order[d]); sfx(ok ? "ok" : "bad");
   if (ok) { R.right++; addXP(8); save(); }
   const last = R.i + 1 >= R.list.length, ex = document.getElementById("explain");
   ex.innerHTML = `<div class="explain">${ok ? '<div class="pill" style="margin-bottom:8px;color:var(--ok)">Fixed! Removed from Weak Spots</div>' : ""}${explainHTML(cur.q, cur.order, d, ok)}<button class="btn" data-act="nextReview" style="width:100%">${last ? "Finish" : "Next ›"}</button></div>`;
@@ -1135,6 +1144,102 @@ function nextReview(){
 }
 
 /* ---------- Profile, badges, shop ---------- */
+/* ---------------- Weak Spots (study plan) and Mini Courses ---------------- */
+let planSec = "all", crsSec = "chem", curCourse = null, crsFrom = "courses", crsQuery = "", crsChk = {}, crsEx = {};
+const pctOf = x => Math.round(x * 100);
+const STATUS = {weak:["Needs work", "st-weak"], close:["Getting there", "st-close"], mastered:["Mastered", "st-ok"], few:["Not enough tries", "st-few"]};
+function planData(){ return window.CRS ? CRS.analyze(S, QB) : {items:[]}; }
+const unitName = c => `${c} · ${CAT[c] || ""}`;
+function planCard(it){
+  const c = it.course, title = c ? c.t : (CAT[it.unit] || it.unit), sub = `${SEC[it.s] ? SEC[it.s].name : ""} · ${c ? unitName(c.c[0]) : it.unit}`;
+  const sig = [it.wrong && `${it.wrong} wrong`, it.slow && `${it.slow} slow`, it.help && `${it.help} with help`].filter(Boolean).join(" · ");
+  const traps = it.traps.slice(0, 2).map(t => `<div class="trap"><small>You picked</small><b>${esc(t.pick)}</b><small>Why that's wrong</small><span>${esc(t.why)}</span><small>Correct answer</small><span class="ok">${esc(t.right)}</span></div>`).join("");
+  return `<div class="plan-card ${it.status}"><div class="pc-top"><div><small>${esc(sub)}</small><b>${esc(title)}</b></div><span class="stpill ${STATUS[it.status][1]}">${STATUS[it.status][0]}</span></div>
+  <div class="pbar"><i style="width:${Math.max(4, pctOf(it.score))}%"></i></div><p class="small muted" style="margin:4px 0 0">${pctOf(it.score)}% on your last ${it.n} tr${it.n === 1 ? "y" : "ies"}${sig ? " · " + sig : ""}</p>
+  ${traps ? `<div class="traps">${traps}</div>` : ""}
+  <div class="pc-btns">${c ? `<button class="btn sp" data-go="course:${c.id}" data-from="plan">Mini course ›</button>` : `<span class="small muted sp">Mini course for this unit is coming in a later update</span>`}<button class="btn ghost" data-plpr="${it.key}">Practice 10</button></div></div>`;
+}
+SCREENS.plan = () => {
+  const A = planData(), its = A.items.filter(it => planSec === "all" || it.s === planSec);
+  const weak = its.filter(i => i.status === "weak"), close = its.filter(i => i.status === "close"), mast = its.filter(i => i.status === "mastered"), few = its.filter(i => i.status === "few");
+  const tries = (S.log || []).length + Object.values(S.seen || {}).reduce((a, b) => a + b.n, 0);
+  app.innerHTML = top("Weak Spots") + `
+  <p class="muted" style="margin:0 0 10px">Your study plan, built from your recent answers. Wrong answers, correct answers after a hint or 50/50, and slow correct answers all count. A topic is mastered at 80% or better on your recent tries.</p>
+  <div class="chips">${["all"].concat(ORDER).map(s => `<button class="chip" data-plsec="${s}" aria-pressed="${planSec === s}">${s === "all" ? "All" : SEC[s].name}</button>`).join("")}</div>
+  ${!its.length ? `<div class="card center" style="padding:22px;margin-top:14px"><b>No answers here yet</b><p class="muted">Answer some questions in any mode and your weak spots show up here, with mini courses to fix them.</p><button class="btn" data-go="train">Go to Training Grounds</button></div>` : ""}
+  ${weak.length ? `<div class="sect">Needs work <span class="small muted">${weak.length}</span></div>${weak.map(planCard).join("")}` : its.length ? `<div class="card" style="padding:14px;margin-top:14px"><b>Nothing needs work right now.</b><p class="small muted" style="margin:4px 0 0">Keep practicing to confirm your strong topics.</p></div>` : ""}
+  ${close.length ? `<div class="sect">Getting there <span class="small muted">${close.length}</span></div>${close.map(planCard).join("")}` : ""}
+  ${mast.length ? `<div class="sect">Mastered <span class="small muted">${mast.length}</span></div><div class="chips">${mast.map(it => it.course ? `<button class="chip done" data-go="course:${it.course.id}" data-from="plan">${esc(it.course.t)} ${pctOf(it.score)}%</button>` : `<span class="chip done">${esc(it.unit)} ${pctOf(it.score)}%</span>`).join("")}</div>` : ""}
+  ${few.length ? `<div class="sect">Not enough tries yet <span class="small muted">${few.length}</span></div><div class="chips">${few.map(it => it.course ? `<button class="chip" data-go="course:${it.course.id}" data-from="plan">${esc(it.course.t)}</button>` : `<span class="chip">${esc(it.unit)}</span>`).join("")}</div>` : ""}
+  <button class="btn ghost" data-go="courses" style="width:100%;margin-top:18px">Browse all mini courses</button>
+  <p class="small muted center" style="margin-top:10px">Based on ${tries.toLocaleString()} answers.</p>`;
+};
+function practiceEnd(r, key, back){
+  const xp = r.right * 8, coins = r.right * 2; addXP(xp); S.coins += coins; save(); sfx("win"); MUSIC.play("victory"); if (r.right === r.list.length) confetti(120);
+  const it = planData().items.find(x => x.key === key), c = CRS.get(key), name = c ? c.t : (CAT[(key.split(":")[2])] || key);
+  const st = it ? STATUS[it.status] : null;
+  app.innerHTML = top("Practice complete", back) + `<div class="card center" style="padding:22px"><div class="scorebig" style="font-size:50px">${r.right}/${r.list.length}</div><div class="reward"><span class="pill">+${xp} XP</span><span class="pill">${COIN}+${coins}</span></div>
+    <p style="margin:12px 0 4px;font-weight:800">${esc(name)}</p>${it ? `<p class="small muted" style="margin:0 0 6px">Recent score now ${pctOf(it.score)}% on ${it.n} tries</p><span class="stpill ${st[1]}">${st[0]}</span>` : ""}
+    <div class="stack" style="margin-top:16px"><button class="btn" data-plpr="${key}" data-from="${back}">Practice again</button>${c ? `<button class="btn ghost" data-go="course:${c.id}">Open the mini course</button>` : ""}<button class="btn ghost" data-go="${back === "course" ? "course" : "plan"}">${back === "course" ? "Back to the course" : "Back to Weak Spots"}</button></div></div>`;
+  enter();
+}
+let planBack = "plan";
+function planPractice(key, back){ planBack = back === "course" ? "course" : "plan";
+  let list;
+  if (key.startsWith("u:")) { const [, s, c] = key.split(":"); const sc = q => { const sn = S.seen[q.id]; return !sn ? 1 : sn.n > sn.c ? 0 : 2 + sn.n; };
+    list = shuffle(QB.filter(q => q.s === s && q.c === c)).sort((a, b) => sc(a) - sc(b)).slice(0, 10); }
+  else list = CRS.poolFor(key, QB, S, 10);
+  if (!list.length) return toast("No questions for this yet");
+  startQuiz({title:"Weak spot practice", list:shuffle(list).map(prep), back:planBack, mode:"plan", onEnd:r => practiceEnd(r, key, planBack)});
+}
+function crsStatus(id, map){ const it = map[id]; if (it && it.status !== "few") return it.status; const p = (S.crs || {})[id]; return p && p.done ? "done" : it ? "few" : "new"; }
+const CST = {weak:["Needs work", "st-weak"], close:["Getting there", "st-close"], mastered:["Mastered", "st-ok"], done:["Completed", "st-done"], few:["Started", "st-few"], new:["New", "st-new"]};
+SCREENS.courses = () => {
+  const map = {}; planData().items.forEach(it => { if (it.course) map[it.course.id] = it; });
+  const list = (window.COURSES || []).filter(c => c.s === crsSec), q = crsQuery.trim().toLowerCase();
+  const shown = q ? list.filter(c => (c.t + " " + c.c.join(" ") + " " + (c.sum || []).join(" ")).toLowerCase().includes(q)) : list;
+  const units = (SEC_CATS[crsSec] || []).filter(u => shown.some(c => c.c[0] === u));
+  const count = s => (window.COURSES || []).filter(c => c.s === s).length;
+  app.innerHTML = top("Mini Courses") + `
+  <p class="muted" style="margin:0 0 10px">Short lessons on every MCAT topic, each with diagrams, worked examples, common traps, a quick check and practice questions.</p>
+  <div class="chips">${ORDER.map(s => `<button class="chip" data-crsec="${s}" aria-pressed="${crsSec === s}">${SEC[s].name} ${count(s)}</button>`).join("")}</div>
+  ${list.length ? `<input class="crs-search" id="crsSearch" type="search" placeholder="Search ${SEC[crsSec].name} courses" value="${esc(crsQuery)}" aria-label="Search courses">` : ""}
+  ${!list.length ? `<div class="card center" style="padding:22px;margin-top:14px"><b>${SEC[crsSec].name} mini courses are coming next</b><p class="muted">Chem/Phys is ready now. The other sections arrive in the next updates.</p></div>` : ""}
+  ${units.map(u => `<div class="sect" style="font-size:16px">${esc(unitName(u))}</div><div class="crs-list">${shown.filter(c => c.c[0] === u).map(c => { const st = crsStatus(c.id, map); return `<button class="crs-row" data-go="course:${c.id}" data-from="courses"><div><b>${esc(c.t)}</b><span>${c.mins || 6} min · ${(c.pq || []).length + (c.qc || []).length} new questions</span></div><span class="stpill ${CST[st][1]}">${CST[st][0]}</span></button>`; }).join("")}</div>`).join("")}
+  ${list.length && !shown.length ? `<p class="muted center" style="margin-top:16px">No course matches "${esc(crsQuery)}".</p>` : ""}`;
+  const inp = document.getElementById("crsSearch"); if (inp) inp.oninput = () => { crsQuery = inp.value; const pos = inp.selectionStart; SCREENS.courses(); const n = document.getElementById("crsSearch"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
+};
+function qcBlock(c, i){
+  const q = QB.find(x => x.id === `cq:${c.id}:c${i}`); if (!q) return "";
+  const st = crsChk[q.id] || (crsChk[q.id] = {order:shuffle([0, 1, 2, 3]), pick:null}), done = st.pick != null;
+  return `<div class="qc" id="qc${i}"><p class="qc-q"><small>Question ${i + 1}</small>${esc(q.q)}</p>${figHTML(q)}<div class="opts">${st.order.map((o, d) => `<button class="opt ${done ? (o === 0 ? "right" : d === st.pick ? "wrong" : "dim") : ""}" data-qc="${i}:${d}" ${done ? "disabled" : ""}><span class="L">${"ABCD"[d]}</span><span>${esc(q.o[o])}</span></button>`).join("")}</div>
+  ${done ? `<div class="takeaway"><small>${st.order[st.pick] === 0 ? "Correct" : "Not quite"}</small>${esc(q.w[st.order[st.pick]])}${st.order[st.pick] !== 0 ? `<br><span class="muted">${esc(q.w[0])}</span>` : ""}</div>` : ""}</div>`;
+}
+SCREENS.course = id => {
+  if (id) curCourse = id; const c = CRS.get(curCourse); if (!c) return go("courses");
+  const it = planData().items.find(x => x.key === c.id), prog = (S.crs || {})[c.id] || {};
+  const back = crsFrom === "plan" ? "plan" : "courses";
+  const fig = g => { const svg = g && window.DIAG ? DIAG.render(g) : ""; return svg ? `<figure class="dg" data-act="dgZoom">${svg}</figure>` : ""; };
+  const exs = (c.ex || []).map((e, i) => { const k = crsEx[c.id + i] || 0; return `<div class="ex"><p><small>Example ${i + 1}</small>${esc(e.q)}</p>${e.g ? fig(e.g) : ""}<ol>${e.steps.slice(0, k).map(s => `<li>${esc(s)}</li>`).join("")}</ol>${k >= e.steps.length ? `<div class="takeaway"><small>Answer</small>${esc(e.a)}</div>` : `<button class="btn ghost" data-exstep="${i}">${k ? "Next step" : "Show the solution step by step"}</button>`}</div>`; }).join("");
+  const chkN = (c.qc || []).length, chkDone = (c.qc || []).filter((_, i) => (crsChk[`cq:${c.id}:c${i}`] || {}).pick != null).length;
+  app.innerHTML = top("Mini Course", back) + `
+  <div class="crs-head"><small>${esc(SEC[c.s].name)} · ${esc(unitName(c.c[0]))}</small><h2>${esc(c.t)}</h2><p class="small muted">${c.mins || 6} min${it && it.status !== "few" ? ` · Your recent score: ${pctOf(it.score)}% (${it.n} tries)` : ""}${prog.done ? " · Quick check: " + prog.chk + "/" + chkN : ""}</p></div>
+  <div class="card lesson"><div class="lh">Key ideas</div><ul class="keys">${(c.sum || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+  ${(c.L || []).map(l => `<div class="card lesson"><div class="lh">${esc(l.h)}</div>${String(l.p).split("\n").map(p => `<p>${esc(p)}</p>`).join("")}${l.eq ? `<div class="eqbox">${l.eq.map(e => `<div>${esc(e)}</div>`).join("")}</div>` : ""}${fig(l.g)}</div>`).join("")}
+  ${exs ? `<div class="sect">Worked examples</div>${exs}` : ""}
+  ${(c.tr || []).length ? `<div class="sect">Common traps</div><div class="card lesson">${c.tr.map(([t, f]) => `<div class="trapitem"><b>${esc(t)}</b><span>${esc(f)}</span></div>`).join("")}</div>` : ""}
+  ${chkN ? `<div class="sect">Quick check <span class="small muted">${chkDone}/${chkN}</span></div>${(c.qc || []).map((_, i) => qcBlock(c, i)).join("")}` : ""}
+  <button class="btn gold" data-act="crsPractice" style="width:100%;margin-top:16px">Practice 10 questions on this topic</button>
+  <button class="btn ghost" data-go="${back}" style="width:100%;margin-top:10px">${back === "plan" ? "Back to Weak Spots" : "Back to all courses"}</button>`;
+};
+function crsAnswer(i, d){
+  const c = CRS.get(curCourse), q = QB.find(x => x.id === `cq:${c.id}:c${i}`), st = crsChk[q.id]; if (!q || st.pick != null) return;
+  QSHOW = {id:q.id, t:QSHOW.id === q.id ? QSHOW.t : Date.now(), help:false};
+  st.pick = d; const ok = st.order[d] === 0; record(q, ok, "course", st.order[d]); sfx(ok ? "ok" : "bad");
+  const n = (c.qc || []).length, res = (c.qc || []).map((_, j) => crsChk[`cq:${c.id}:c${j}`]).filter(x => x && x.pick != null);
+  if (res.length === n) { S.crs = S.crs || {}; S.crs[c.id] = {done:true, chk:res.filter(x => x.order[x.pick] === 0).length, at:Date.now()}; addXP(10); save(); }
+  const y = window.scrollY; SCREENS.course(); window.scrollTo(0, y);
+}
 SCREENS.profile = () => {
   const L = lvlOf(S.xp), total = Object.values(S.stats).reduce((a, b) => a + b.n, 0);
   const item = (kind, key, label, price, svg) => { const own = S.owned[kind].includes(key), eq = (kind === "colors" ? S.color : S.hat) === key; return `<button class="item ${eq ? "eq" : ""}" data-buy="${kind}|${key}">${svg}<div>${label}</div><div class="small" style="color:${own ? "var(--mute)" : "var(--gold)"}">${eq ? "Equipped" : own ? "Owned" : COIN + price}</div></button>`; };
@@ -1232,7 +1337,7 @@ function caught(){
 function answerParkour(d){
   if (R.done) return; R.done = true;
   const cur = R.list[R.i], ok = cur.order[d] === cur.q.a;
-  record(cur.q, ok, "pk"); sfx(ok ? "ok" : "bad");
+  record(cur.q, ok, "pk", cur.order[d]); sfx(ok ? "ok" : "bad");
   if (ok) { R.right++; addXP(12); }
   save();
   const last = R.i + 1 >= R.list.length, ex = document.getElementById("explain");
@@ -1466,7 +1571,13 @@ function onClick(e){
   const b = e.target.closest("button"); if (!b) return;
   MUSIC.unlock();
   const ds = b.dataset;
+  if (ds.from) crsFrom = ds.from;
   if (ds.go) { sfx("tap"); const [n, arg] = ds.go.split(":"); return go(n, arg); }
+  if (ds.plsec) { planSec = ds.plsec; sfx("tap"); return go("plan"); }
+  if (ds.plpr) { sfx("tap"); return planPractice(ds.plpr, ds.from); }
+  if (ds.crsec) { crsSec = ds.crsec; crsQuery = ""; sfx("tap"); return go("courses"); }
+  if (ds.qc) { const [i, d] = ds.qc.split(":").map(Number); return crsAnswer(i, d); }
+  if (ds.exstep != null) { const k = curCourse + ds.exstep; crsEx[k] = (crsEx[k] || 0) + 1; sfx("tap"); const y = window.scrollY; SCREENS.course(); window.scrollTo(0, y); return; }
   if (ds.world) { sfx("tap"); return go("world", ds.world); }
   if (ds.stage) { sfx("tap"); const [s, st] = ds.stage.split("|"); return startStage(s, +st); }
   if (ds.ans != null) { const d = +ds.ans; if (R?.kind === "camp") answerCamp(d); else if (R?.kind === "rapid") answerRapid(d); else if (R?.kind === "review") answerReview(d); else if (R?.kind === "quiz") answerQuiz(d); else if (R?.kind === "dx") answerDx(d); return; }
@@ -1498,6 +1609,7 @@ function onClick(e){
     case "closesheet": if (R && R.kind === "camp") R.t0 = performance.now(); return closeSheet();
     case "special": return useSpecial();
     case "rushGo": sfx("tap"); return startRush();
+    case "crsPractice": { sfx("tap"); const l = CRS.poolFor(curCourse, QB, S, 10); if (!l.length) return toast("No practice questions yet"); const key = curCourse; return startQuiz({title:CRS.get(curCourse).t, list:shuffle(l).map(prep), back:"course", mode:"course", onEnd:r => practiceEnd(r, key, "course")}); }
     case "trGo": sfx("tap"); return startTrain();
     case "buyDJ": if (S.coins < 150) { sfx("bad"); return toast("Need " + (150 - S.coins) + " more coins"); } S.coins -= 150; S.perks.dj = true; save(); sfx("coin"); confetti(80); toast("Double jump unlocked!"); return go("parkourMenu");
     case "study": sfx("tap"); return study();
