@@ -152,43 +152,89 @@ const worldDone = s => SEC[s].stages.every((_, i) => (S.stages[stageKey(s, i + 1
 const worldStars = s => SEC[s].stages.reduce((a, _, i) => a + ((S.stages[stageKey(s, i + 1)] || {}).stars || 0), 0);
 const acc = s => { const t = s ? (S.stats[s] || {n:0,c:0}) : Object.values(S.stats).reduce((a, b) => ({n:a.n + b.n, c:a.c + b.c}), {n:0,c:0}); return t.n ? Math.round(100 * t.c / t.n) : null; };
 
-/* ---------------- Art (inline SVG) ---------------- */
+/* ---------------- Art (inline SVG, realistic cartoon style) ---------------- */
+let _gid = 0;
+function mixHex(h, t, a){ const p = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)); const A = p(h), B = p(t); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * a).toString(16).padStart(2, "0")).join(""); }
 function heroSVG(opt = {}){
-  const col = COLORS[opt.color || S.color][0], skin = SKINS[opt.skin ?? S.skin], hat = opt.hat || S.hat;
+  const col = COLORS[opt.color || S.color][0], skin = SKINS[opt.skin ?? S.skin], hat = opt.hat || S.hat, id = "h" + (++_gid);
+  const cl = mixHex(col, "#ffffff", .28), cd = mixHex(col, "#000000", .38), sl = mixHex(skin, "#ffffff", .25), sd = mixHex(skin, "#5a2a10", .32);
+  const dark = skin === SKINS[2] || skin === SKINS[3], hair = dark ? "#1a1210" : "#3b2416", hl = mixHex(hair, "#ffffff", .25);
   const hats = {
     none:"",
-    band:`<rect x="24" y="22" width="32" height="6" rx="3" fill="#ff6b4a"/><path d="M24 25 L14 20 L16 30 Z" fill="#ff6b4a"/>`,
-    cap:`<path d="M22 26 Q40 4 58 26 Z" fill="${col}"/><rect x="21" y="24" width="38" height="5" rx="2.5" fill="${col}" stroke="#0003"/>`,
-    beret:`<ellipse cx="38" cy="18" rx="20" ry="8" fill="#c0392b"/><circle cx="38" cy="10" r="3" fill="#c0392b"/>`,
-    steth:`<path d="M30 48 Q30 64 40 64 Q50 64 50 48" fill="none" stroke="#c9d6d8" stroke-width="3"/><circle cx="40" cy="66" r="4" fill="#c9d6d8" stroke="#7c8b8d" stroke-width="1.5"/>`,
-    crown:`<path d="M24 22 L26 8 L33 16 L40 5 L47 16 L54 8 L56 22 Z" fill="#ffc845" stroke="#b98d18" stroke-width="1.5"/><circle cx="40" cy="15" r="2" fill="#ff5a5f"/>`
+    band:`<path d="M28 20.5 Q40 15.5 52 20.5 L52.3 24 Q40 19 27.8 24Z" fill="#e8543a"/><path d="M28 21 Q40 16.5 52 21" stroke="#ff9a85" stroke-width=".8" fill="none"/><path d="M52 22 Q58 21 61 26 Q57 25 52.5 24.5Z M52 22.5 Q57 25 58 31 Q55 28 52.3 24Z" fill="#c63d26"/>`,
+    cap:`<path d="M27 23 Q25.5 8.5 40 8 Q54.5 8.5 53 23 Q47 18.5 40 18.5 Q33 18.5 27 23Z" fill="url(#cl${id})"/><path d="M27 23 Q33 18.5 40 18.5 Q47 18.5 53 23 L53.2 21 Q47 16.6 40 16.6 Q33 16.6 26.8 21Z" fill="${cd}"/><path d="M31 12.5 Q37 9.5 45 10.5" stroke="#ffffff50" stroke-width="1.2" fill="none" stroke-linecap="round"/><g fill="#ffffff30"><circle cx="34" cy="14" r=".9"/><circle cx="40" cy="12.2" r=".9"/><circle cx="46" cy="14" r=".9"/><circle cx="37" cy="16" r=".7"/><circle cx="43" cy="16" r=".7"/></g><path d="M52.8 20 Q57 21 58.5 25.5 M52.8 20.5 Q56 23.5 56 28" stroke="${cd}" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+    beret:`<path d="M25 17 Q24 7 38 6.5 Q54 6 56 14 Q55 18 49 17.5 Q38 15 28 19 Q25 19.5 25 17Z" fill="url(#br${id})"/><path d="M27 18.5 Q38 14.5 50 17" stroke="#7a1a12" stroke-width="1.4" fill="none"/><path d="M40 6.6 L41 3.6" stroke="#8e2218" stroke-width="1.6" stroke-linecap="round"/><path d="M30 10 Q36 7.5 44 8" stroke="#ffffff40" stroke-width="1.2" fill="none" stroke-linecap="round"/>`,
+    steth:`<path d="M31.5 43 Q29 55 33 61 Q37 66 40 66 Q43 66 47 61 Q51 55 48.5 43" fill="none" stroke="#2b3238" stroke-width="2"/><path d="M31.5 43 Q29 55 33 61" fill="none" stroke="#5d6a72" stroke-width=".7"/><circle cx="40" cy="67" r="3.6" fill="url(#st${id})" stroke="#5d6a72" stroke-width="1"/><circle cx="40" cy="67" r="1.5" fill="#e9eef1"/><circle cx="31.5" cy="43.5" r="1.3" fill="#c9d2d6"/><circle cx="48.5" cy="43.5" r="1.3" fill="#c9d2d6"/>`,
+    crown:`<path d="M28 15 L29.5 4 L35 10 L40 2 L45 10 L50.5 4 L52 15 Q40 12.5 28 15Z" fill="url(#gold${id})" stroke="#8a6410" stroke-width=".8"/><path d="M29 13.6 Q40 11.4 51 13.6" stroke="#fff5" stroke-width=".9" fill="none"/><circle cx="40" cy="9.5" r="1.6" fill="#e23b4a"/><circle cx="33" cy="12" r="1" fill="#4fb3ff"/><circle cx="47" cy="12" r="1" fill="#3ddc84"/>`
   };
-  return `<svg viewBox="0 0 80 100" aria-hidden="true">
-  <ellipse cx="40" cy="96" rx="22" ry="4" fill="#0004"/>
-  <rect x="28" y="70" width="9" height="22" rx="4" fill="#1d2b30"/><rect x="43" y="70" width="9" height="22" rx="4" fill="#1d2b30"/>
-  <rect x="26" y="88" width="13" height="7" rx="3" fill="#fff"/><rect x="41" y="88" width="13" height="7" rx="3" fill="#fff"/>
-  <rect x="22" y="44" width="36" height="32" rx="10" fill="${col}"/>
-  <path d="M34 44 L40 54 L46 44" fill="none" stroke="#0003" stroke-width="3"/>
-  <rect x="45" y="56" width="8" height="8" rx="2" fill="#0002"/>
-  <rect x="14" y="46" width="9" height="22" rx="4.5" fill="${col}"/><rect x="57" y="46" width="9" height="22" rx="4.5" fill="${col}"/>
-  <circle cx="18.5" cy="69" r="4.5" fill="${skin}"/><circle cx="61.5" cy="69" r="4.5" fill="${skin}"/>
-  <rect x="35" y="38" width="10" height="8" fill="${skin}"/>
-  <circle cx="40" cy="27" r="15" fill="${skin}"/>
-  <path d="M25 26 Q26 10 40 11 Q54 10 55 26 Q50 17 40 18 Q30 17 25 26Z" fill="#2a1d17"/>
-  <circle cx="34.5" cy="28" r="2.2" fill="#1b1b1b"/><circle cx="45.5" cy="28" r="2.2" fill="#1b1b1b"/>
-  <path d="M35 34 Q40 38 45 34" fill="none" stroke="#1b1b1b" stroke-width="2" stroke-linecap="round"/>
+  return `<svg viewBox="0 0 80 100" aria-hidden="true"><defs>
+  <linearGradient id="cl${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${cl}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${cd}"/></linearGradient>
+  <radialGradient id="sk${id}" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="${sl}"/><stop offset=".6" stop-color="${skin}"/><stop offset="1" stop-color="${sd}"/></radialGradient>
+  <linearGradient id="jn${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a5578"/><stop offset="1" stop-color="#1e2d44"/></linearGradient>
+  <linearGradient id="gold${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#d49a1c"/></linearGradient>
+  <linearGradient id="br${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0503e"/><stop offset="1" stop-color="#8e2218"/></linearGradient>
+  <radialGradient id="st${id}" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9aa5ab"/></radialGradient></defs>
+  <ellipse cx="40" cy="96" rx="20" ry="3.4" fill="#0005"/>
+  <path d="M29.5 72 L38.5 72 L38 90 L30.5 90Z" fill="url(#jn${id})"/><path d="M41.5 72 L50.5 72 L49.5 90 L42 90Z" fill="url(#jn${id})"/>
+  <path d="M34 76 L34.5 88 M46 76 L45.7 88" stroke="#ffffff22" stroke-width="1"/>
+  <path d="M29 89 L38.5 89 Q40 92 39.5 94.5 L26.5 94.5 Q25.5 91 29 89Z" fill="#f4f6f7"/><path d="M26.4 93.2 L39.6 93.2 L39.5 95 L26.5 95Z" fill="#9aa5ab"/>
+  <path d="M41.5 89 L51 89 Q54.5 91 53.5 94.5 L40.5 94.5 Q40 92 41.5 89Z" fill="#f4f6f7"/><path d="M40.4 93.2 L53.6 93.2 L53.5 95 L40.5 95Z" fill="#9aa5ab"/>
+  <path d="M23 49 Q23 43.5 30 42.5 L50 42.5 Q57 43.5 57 49 L56.5 73 Q40 76.5 23.5 73Z" fill="url(#cl${id})"/>
+  <path d="M31 42.5 Q40 50 49 42.5 Q45 47.5 40 47.5 Q35 47.5 31 42.5Z" fill="${cd}"/>
+  <path d="M37.5 47 L36.8 55 M42.5 47 L43.2 55" stroke="#f4f6f7" stroke-width="1" stroke-linecap="round"/>
+  <path d="M30 62 L50 62 L48.5 69 L31.5 69Z" fill="#00000022"/><path d="M24 70 Q40 73.5 56 70" stroke="#00000030" stroke-width="2" fill="none"/>
+  <path d="M23.5 45.5 Q17 47 16 54 L14.8 66 L21 66.5 L22.5 55Z" fill="url(#cl${id})"/><path d="M56.5 45.5 Q63 47 64 54 L65.2 66 L59 66.5 L57.5 55Z" fill="url(#cl${id})"/>
+  <path d="M14.6 65.5 L21.2 66 L21 68 L14.5 67.5Z M65.4 65.5 L58.8 66 L59 68 L65.5 67.5Z" fill="${cd}"/>
+  <ellipse cx="17.8" cy="70.5" rx="3.6" ry="4.2" fill="url(#sk${id})"/><ellipse cx="62.2" cy="70.5" rx="3.6" ry="4.2" fill="url(#sk${id})"/>
+  <path d="M36 36 L44 36 L44.5 44 Q40 46 35.5 44Z" fill="${sd}"/>
+  <ellipse cx="27.6" cy="27.5" rx="2.4" ry="3.4" fill="${skin}"/><ellipse cx="52.4" cy="27.5" rx="2.4" ry="3.4" fill="${skin}"/>
+  <path d="M28 22 Q28 12 40 12 Q52 12 52 22 L51.5 30 Q50.5 38 44 40.5 Q40 42 36 40.5 Q29.5 38 28.5 30Z" fill="url(#sk${id})"/>
+  <path d="M27.5 24 Q26 13 33 10.5 Q40 7 47.5 10 Q54 13 52.5 24 Q51 18 47 16.5 Q44 19 37 18.5 Q32 18 29.5 20 Q28 22 27.5 24Z" fill="${hair}"/>
+  <path d="M33 12.5 Q38 10.5 44 11.5 M31 15.5 Q35 13.5 39 14" stroke="${hl}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+  <path d="M32.2 24.4 Q34.6 23 37.2 24.2 M42.8 24.2 Q45.4 23 47.8 24.4" stroke="${hair}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <path d="M32.4 28 Q34.7 26.4 37 28 Q34.7 29.4 32.4 28Z M43 28 Q45.3 26.4 47.6 28 Q45.3 29.4 43 28Z" fill="#fff"/>
+  <circle cx="34.8" cy="27.9" r="1.25" fill="#5a3a22"/><circle cx="45.3" cy="27.9" r="1.25" fill="#5a3a22"/><circle cx="34.8" cy="27.9" r=".6" fill="#111"/><circle cx="45.3" cy="27.9" r=".6" fill="#111"/><circle cx="35.2" cy="27.5" r=".35" fill="#fff"/><circle cx="45.7" cy="27.5" r=".35" fill="#fff"/>
+  <path d="M32.3 27.6 Q34.7 25.9 37.1 27.6 M42.9 27.6 Q45.3 25.9 47.7 27.6" stroke="#2b1a10" stroke-width=".7" fill="none"/>
+  <path d="M40 29 L39 33.2 Q40 34 41.3 33.4" stroke="${sd}" stroke-width=".9" fill="none" stroke-linecap="round"/>
+  <ellipse cx="33" cy="32.5" rx="2.2" ry="1.2" fill="#ff7a7a" opacity=".18"/><ellipse cx="47" cy="32.5" rx="2.2" ry="1.2" fill="#ff7a7a" opacity=".18"/>
+  <path d="M36.6 35.8 Q40 37.8 43.4 35.8" stroke="#7a3b2a" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M37.8 37.3 Q40 38.3 42.2 37.3" stroke="${sd}" stroke-width=".7" fill="none"/>
   ${hats[hat] || ""}</svg>`;
 }
 function enemySVG(s, idx = 0, boss = false){
-  const base = SEC[s].c, eye = `<circle cx="0" cy="0" r="9" fill="#fff"/><circle cx="2" cy="1" r="4.5" fill="#1b1b1b"/><circle cx="3.5" cy="-1" r="1.5" fill="#fff"/>`;
-  const shade = ["#0000","#0002","#0003","#fff3","#0004","#fff2"][idx % 6];
-  const crown = boss ? `<path d="M34 14 L38 -2 L48 8 L60 -6 L72 8 L82 -2 L86 14 Z" fill="#ffc845" stroke="#9a7410" stroke-width="2"/>` : "";
-  let body = "";
-  if (s === "chem") body = `<rect x="48" y="14" width="24" height="30" rx="4" fill="#e9f6ff" stroke="#1b3a40" stroke-width="3"/><circle cx="60" cy="76" r="40" fill="#e9f6ff" stroke="#1b3a40" stroke-width="3"/><path d="M22 80 Q60 66 98 80 A38 38 0 0 1 22 80Z" fill="${base}"/><circle cx="60" cy="76" r="38" fill="${shade}"/><circle cx="80" cy="60" r="4" fill="#fff8"/><circle cx="72" cy="48" r="2.5" fill="#fff8"/><g transform="translate(46 68)">${eye}</g><g transform="translate(74 68)">${eye}</g><path d="M46 92 Q60 84 74 92" fill="none" stroke="#1b3a40" stroke-width="3" stroke-linecap="round"/>`;
-  else if (s === "bio") body = `<path d="M20 70 Q14 34 52 30 Q92 22 102 58 Q112 96 72 104 Q24 112 20 70Z" fill="${base}" stroke="#145a34" stroke-width="4"/><path d="M20 70 Q14 34 52 30 Q92 22 102 58 Q112 96 72 104 Q24 112 20 70Z" fill="${shade}"/><g stroke="#145a34" stroke-width="3" stroke-linecap="round"><path d="M30 38 L22 30"/><path d="M60 29 L60 18"/><path d="M92 40 L100 32"/><path d="M104 74 L114 76"/></g><circle cx="62" cy="64" r="18" fill="#e8fff0" stroke="#145a34" stroke-width="3"/><circle cx="64" cy="66" r="9" fill="#1b1b1b"/><circle cx="67" cy="62" r="3" fill="#fff"/><path d="M44 90 Q62 98 80 88" fill="none" stroke="#145a34" stroke-width="3"/><path d="M52 92 L55 99 L58 93 M66 93 L69 99 L72 92" fill="#fff" stroke="#145a34" stroke-width="1.5"/>`;
-  else if (s === "psy") body = `<g fill="${base}" stroke="#4b2c8a" stroke-width="4"><circle cx="40" cy="60" r="22"/><circle cx="62" cy="44" r="24"/><circle cx="84" cy="60" r="22"/><circle cx="62" cy="76" r="26"/></g><g fill="${base}"><circle cx="40" cy="60" r="19"/><circle cx="62" cy="44" r="21"/><circle cx="84" cy="60" r="19"/><circle cx="62" cy="76" r="23"/></g><circle cx="62" cy="62" r="34" fill="${shade}"/><path d="M42 50 Q50 42 56 52 M70 40 Q78 34 84 46" fill="none" stroke="#4b2c8a" stroke-width="3" stroke-linecap="round"/><circle cx="62" cy="66" r="15" fill="#fff"/><circle cx="62" cy="66" r="10" fill="#4b2c8a"/><circle cx="62" cy="66" r="5" fill="#1b1b1b"/><circle cx="66" cy="62" r="2.5" fill="#fff"/><path d="M46 92 L52 86 L58 92 L64 86 L70 92 L76 86" fill="none" stroke="#4b2c8a" stroke-width="3"/>`;
-  else body = `<path d="M16 40 Q38 30 60 42 Q82 30 104 40 L104 96 Q82 86 60 98 Q38 86 16 96Z" fill="#fff8ea" stroke="#1b3550" stroke-width="4"/><path d="M60 42 L60 98" stroke="#1b3550" stroke-width="3"/><path d="M16 40 Q38 30 60 42 L60 50 Q38 40 16 48Z" fill="${base}"/><path d="M104 40 Q82 30 60 42 L60 50 Q82 40 104 48Z" fill="${base}"/><rect x="16" y="40" width="88" height="58" fill="${shade}"/><g stroke="#9fb3c4" stroke-width="2"><path d="M24 80 L50 80 M70 80 L96 80 M24 88 L48 88 M72 88 L94 88"/></g><g transform="translate(40 62)">${eye}</g><g transform="translate(80 62)">${eye}</g><path d="M48 74 L54 82 L60 74 L66 82 L72 74" fill="#fff" stroke="#1b3550" stroke-width="2.5"/>`;
-  return `<svg viewBox="0 -8 120 124" aria-hidden="true">${crown}${body}</svg>`;
+  const id = "e" + (++_gid), tint = [0, -.14, .14, -.24, .2, -.07][idx % 6], tc = c => tint < 0 ? mixHex(c, "#000000", -tint) : mixHex(c, "#ffffff", tint);
+  const iris = ["#2f8f5b", "#c2410c", "#2563eb", "#7c3aed", "#b91c1c", "#0e7490"][idx % 6];
+  const eyeDefs = `<radialGradient id="scl${id}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d2d6"/></radialGradient><radialGradient id="iri${id}" cx=".5" cy=".5" r=".5"><stop offset=".45" stop-color="#ffffff00"/><stop offset="1" stop-color="#00000066"/></radialGradient>`;
+  const E = (x, y, r) => `<g transform="translate(${x} ${y})"><ellipse rx="${r}" ry="${r * .86}" fill="url(#scl${id})"/><circle cx="${r * .18}" cy="${r * .1}" r="${r * .52}" fill="${iris}"/><circle cx="${r * .18}" cy="${r * .1}" r="${r * .52}" fill="url(#iri${id})"/><circle cx="${r * .2}" cy="${r * .12}" r="${r * .25}" fill="#0b0b0b"/><circle cx="${r * .38}" cy="${-r * .12}" r="${r * .13}" fill="#fff"/><path d="M${-r * 1.1} ${-r * 1.05} Q0 ${-r * .55} ${r * 1.1} ${-r * .25}" stroke="#1d1410" stroke-width="${r * .32}" fill="none" stroke-linecap="round"/></g>`;
+  const teeth = (x1, x2, y, n, dep) => { let d = `M${x1} ${y}`; const w = (x2 - x1) / n; for (let i = 0; i < n; i++) d += ` L${x1 + w * i + w / 2} ${y + dep} L${x1 + w * (i + 1)} ${y}`; return d; };
+  const crown = boss ? `<path d="M36 14 L39 -4 L48 6 L60 -8 L72 6 L81 -4 L84 14 Q60 10 36 14Z" fill="url(#cg${id})" stroke="#7a520a" stroke-width="1.4"/><path d="M37 12 Q60 8 83 12" stroke="#fff6" stroke-width="1.5" fill="none"/><circle cx="60" cy="3" r="3" fill="#e23b4a" stroke="#7a1520"/><circle cx="46" cy="9" r="2" fill="#4fb3ff"/><circle cx="74" cy="9" r="2" fill="#3ddc84"/>` : "";
+  let defs = eyeDefs + `<linearGradient id="cg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#a86f0c"/></linearGradient>`, body = "";
+  if (s === "chem") { defs += `<radialGradient id="gl${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff55"/><stop offset="1" stop-color="#bfe3ee33"/></radialGradient><linearGradient id="lq${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tc("#ffb066")}"/><stop offset="1" stop-color="${tc("#d9531a")}"/></linearGradient>`;
+    body = `<ellipse cx="60" cy="114" rx="34" ry="5" fill="#0005"/><path d="M44 2 Q40 -4 46 -6" stroke="#ffffff40" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <rect x="50" y="10" width="20" height="34" rx="3" fill="url(#gl${id})" stroke="#9cc6d2" stroke-width="2"/><rect x="47" y="7" width="26" height="6" rx="3" fill="#d7eef5" stroke="#9cc6d2" stroke-width="1.5"/>
+    <circle cx="60" cy="76" r="38" fill="url(#gl${id})" stroke="#9cc6d2" stroke-width="2.4"/><path d="M23.5 80 Q60 68 96.5 80 A36.5 36.5 0 0 1 23.5 80Z" fill="url(#lq${id})"/><path d="M24 80 Q60 68 96 80" stroke="#ffd2a0" stroke-width="2" fill="none"/>
+    <circle cx="44" cy="100" r="2.6" fill="#ffe2c0aa"/><circle cx="78" cy="96" r="3.4" fill="#ffe2c0aa"/><circle cx="68" cy="104" r="1.8" fill="#ffe2c0aa"/>
+    <path d="M34 58 Q38 46 50 42" stroke="#ffffffaa" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M55 16 L55 38" stroke="#ffffff88" stroke-width="2.5" stroke-linecap="round"/>
+    ${E(47, 66, 9)}${E(73, 66, 9)}<path d="M44 86 Q60 96 76 86 Q60 92 44 86Z" fill="#5a1d06"/><path d="${teeth(47, 73, 87.5, 5, 3)}" fill="#fff" stroke="#5a1d06" stroke-width=".6"/>`; }
+  else if (s === "bio") { const g1 = tc("#3ddc84"), g2 = tc("#16804a");
+    defs += `<radialGradient id="mb${id}" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="${tc("#b9f7cf")}"/><stop offset=".6" stop-color="${g1}"/><stop offset="1" stop-color="${g2}"/></radialGradient>`;
+    body = `<ellipse cx="62" cy="113" rx="38" ry="5" fill="#0005"/><path d="M100 82 Q118 86 112 100 Q106 112 116 116" stroke="#1c7a46" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <g stroke="#1c7a46" stroke-width="2" stroke-linecap="round"><path d="M24 50 L16 44"/><path d="M34 36 L28 27"/><path d="M50 29 L48 19"/><path d="M68 27 L70 17"/><path d="M86 33 L92 25"/><path d="M98 46 L106 41"/><path d="M104 64 L113 63"/><path d="M18 72 L9 74"/><path d="M24 92 L16 99"/><path d="M42 104 L38 112"/></g>
+    <path d="M20 70 Q14 34 52 30 Q92 22 102 58 Q112 96 72 104 Q24 112 20 70Z" fill="url(#mb${id})" stroke="#1c7a46" stroke-width="2.5"/><path d="M28 68 Q26 44 52 38 Q86 32 94 58" stroke="#e8fff0aa" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="38" cy="82" rx="6" ry="3.5" fill="#1c7a4655" transform="rotate(-20 38 82)"/><ellipse cx="88" cy="80" rx="5" ry="3" fill="#1c7a4655"/><circle cx="82" cy="46" r="3" fill="#1c7a4644"/>
+    <circle cx="62" cy="62" r="17" fill="#dff8e8" stroke="#1c7a46" stroke-width="2"/>${E(62, 62, 14)}<path d="M46 88 Q62 98 80 86 Q62 92 46 88Z" fill="#0e3f22"/><path d="${teeth(50, 76, 88.5, 6, 3.4)}" fill="#f6fff8" stroke="#0e3f22" stroke-width=".6"/>`; }
+  else if (s === "psy") { defs += `<radialGradient id="bn${id}" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="${tc("#f0dcff")}"/><stop offset=".55" stop-color="${tc("#c49cff")}"/><stop offset="1" stop-color="${tc("#7a4fc9")}"/></radialGradient>`;
+    body = `<ellipse cx="62" cy="113" rx="34" ry="5" fill="#0005"/><path d="M62 92 L58 108 Q62 111 66 108 L66 92Z" fill="#9b72d9" stroke="#5a3497" stroke-width="1.5"/><ellipse cx="80" cy="94" rx="14" ry="9" fill="#a57ee0" stroke="#5a3497" stroke-width="1.5"/>
+    <path d="M22 62 Q18 36 42 28 Q56 16 72 24 Q96 22 102 46 Q110 66 96 82 Q86 96 64 92 Q44 98 30 86 Q18 78 22 62Z" fill="url(#bn${id})" stroke="#5a3497" stroke-width="2.4"/>
+    <g stroke="#6a3fb0" stroke-width="2" fill="none" stroke-linecap="round"><path d="M62 24 Q58 40 64 52"/><path d="M34 40 Q42 38 44 46 Q46 52 40 56"/><path d="M48 28 Q46 36 52 38"/><path d="M80 30 Q76 38 84 40 Q92 42 90 50"/><path d="M28 70 Q36 66 40 74"/><path d="M90 70 Q84 76 88 82"/><path d="M50 84 Q56 78 62 84"/><path d="M96 56 Q90 58 92 64"/></g>
+    <path d="M34 46 Q40 32 56 30" stroke="#ffffff88" stroke-width="3" fill="none" stroke-linecap="round"/>${E(50, 60, 8.5)}${E(75, 60, 8.5)}
+    <path d="M48 78 Q62 88 76 78 Q62 84 48 78Z" fill="#3a1d66"/><path d="${teeth(51, 73, 79.3, 5, 2.8)}" fill="#fff" stroke="#3a1d66" stroke-width=".6"/>`; }
+  else { defs += `<linearGradient id="cv${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${tc("#5aa8e6")}"/><stop offset="1" stop-color="${tc("#1f4f86")}"/></linearGradient><linearGradient id="pg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e9dcc0"/></linearGradient>`;
+    body = `<ellipse cx="60" cy="110" rx="44" ry="5" fill="#0005"/><path d="M12 36 Q36 26 60 38 Q84 26 108 36 L108 100 Q84 90 60 102 Q36 90 12 100Z" fill="url(#cv${id})" stroke="#163a63" stroke-width="2"/>
+    <path d="M16 40 Q38 31 60 42 Q82 31 104 40 L104 96 Q82 86 60 98 Q38 86 16 96Z" fill="url(#pg${id})"/><path d="M60 42 L60 98" stroke="#b9a986" stroke-width="2"/><path d="M58 42 Q60 70 58 98" stroke="#00000018" stroke-width="5" fill="none"/>
+    <g stroke="#b8ab8f" stroke-width="1.4"><path d="M22 80 L52 82 M68 82 L98 80 M22 87 L50 89 M70 89 L98 87 M24 46 L50 50 M70 50 L96 46"/></g>
+    <path d="M12 36 Q36 26 60 38 Q84 26 108 36 M12 100 Q36 90 60 102 Q84 90 108 100" stroke="#f2c14e" stroke-width="2" fill="none"/>
+    ${E(40, 62, 9)}${E(80, 62, 9)}<path d="M44 74 Q60 84 76 74 Q60 80 44 74Z" fill="#3a2a14"/><path d="${teeth(47, 73, 75.3, 6, 3)}" fill="#fffdf6" stroke="#3a2a14" stroke-width=".6"/>`; }
+  return `<svg viewBox="0 -10 120 128" aria-hidden="true"><defs>${defs}</defs>${crown}${body}</svg>`;
 }
 const heartSVG = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 C4 14 1 10 3.5 6 C6 2 10.5 3.5 12 7 C13.5 3.5 18 2 20.5 6 C23 10 20 14 12 21Z" fill="${on ? "#ff5a5f" : "#1b1b1b40"}" stroke="${on ? "#8a1d22" : "#ffffffaa"}" stroke-width="1.6"/></svg>`;
 const medalSVG = (c, t) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 2 L22 20 L16 22 L8 4Z" fill="#ff6b4a"/><path d="M34 2 L26 20 L32 22 L40 4Z" fill="#4fb3ff"/><circle cx="24" cy="30" r="15" fill="${c}" stroke="#0004" stroke-width="3"/><text x="24" y="36" text-anchor="middle" font-size="16" font-weight="900" fill="#10201f" font-family="ui-rounded,system-ui">${t}</text></svg>`;
