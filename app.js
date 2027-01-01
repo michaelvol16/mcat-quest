@@ -139,7 +139,7 @@ function record(q, ok, mode, pick){
   touchStreak();
   if (!S.log) S.log = [];
   const ms = QSHOW.id === q.id && QSHOW.t ? Date.now() - QSHOW.t : 0, k = window.CRS ? CRS.courseOf(q) : null;
-  S.log.push({i:q.id, s:q.s, c:q.c || null, k, ok:ok ? 1 : 0, ms, h:QSHOW.id === q.id && QSHOW.help ? 1 : 0, p:pick == null ? null : pick, t:Date.now()});
+  S.log.push({i:q.id, s:q.s, c:q.c || null, k, ok:ok ? 1 : 0, ms, h:QSHOW.id === q.id && QSHOW.help ? 1 : 0, p:pick == null ? null : pick, t:Date.now(), cf:QSHOW.id === q.id && QSHOW.conf != null ? QSHOW.conf : null});
   if (S.log.length > 3000) S.log.splice(0, S.log.length - 3000);
   const st = S.stats[q.s] || (S.stats[q.s] = {n:0,c:0}); st.n++; if (ok) st.c++;
   const sn = S.seen[q.id] || (S.seen[q.id] = {n:0,c:0}); sn.n++; if (ok) sn.c++;
@@ -148,7 +148,7 @@ function record(q, ok, mode, pick){
   if (!ok && i < 0) S.missed.push(q.id);
   if (ok && i >= 0) { S.missed.splice(i, 1); if (mode === "review") { S.reviewCleared++; if (S.reviewCleared >= 10) award("review"); } }
   if (ok) award("first");
-  if (ok && q.id && !q.gen && !S.codex.includes(q.id)) { S.codex.push(q.id); codexChip(q); if (S.codex.length >= 60) award("collector"); if (S.codex.length >= QB.length) award("codexall"); }
+  if (ok && q.id && !q.gen && !q.sp && !S.codex.includes(q.id)) { S.codex.push(q.id); codexChip(q); if (S.codex.length >= 60) award("collector"); if (S.codex.length >= QB.length) award("codexall"); }
   save();
 }
 const stageKey = (s, st) => s + "-" + st;
@@ -245,6 +245,10 @@ const heartSVG = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12
 const medalSVG = (c, t) => `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 2 L22 20 L16 22 L8 4Z" fill="#ff6b4a"/><path d="M34 2 L26 20 L32 22 L40 4Z" fill="#4fb3ff"/><circle cx="24" cy="30" r="15" fill="${c}" stroke="#0004" stroke-width="3"/><text x="24" y="36" text-anchor="middle" font-size="16" font-weight="900" fill="#10201f" font-family="ui-rounded,system-ui">${t}</text></svg>`;
 const COIN = `<svg class="ci" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#ffc845" stroke="#9a7410" stroke-width="2"/><rect x="8.6" y="5.5" width="2.8" height="9" rx="1.4" fill="#9a7410"/></svg>`;
 const ICON = {
+  due:`<svg viewBox="0 0 40 40"><rect x="5" y="8" width="30" height="27" rx="4" fill="#fff"/><rect x="5" y="8" width="30" height="8" rx="3" fill="#3ddc84"/><path d="M13 4 V11 M27 4 V11" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M13 25 L18 30 L28 20" stroke="#2f5a1d" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+  splan:`<svg viewBox="0 0 40 40"><rect x="8" y="5" width="24" height="31" rx="3" fill="#fff"/><rect x="14" y="2" width="12" height="6" rx="2" fill="#ffc845"/><path d="M13 16 l3 3 l5 -6 M13 27 l3 3 l5 -6" stroke="#5a3a1d" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M24 17 H28 M24 28 H28" stroke="#5a3a1d" stroke-width="2.8" stroke-linecap="round"/></svg>`,
+  mixed:`<svg viewBox="0 0 40 40"><path d="M5 12 H13 L27 28 H33 M5 28 H13 L17 23 M23 17 L27 12 H33" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M30 8 L34 12 L30 16 M30 24 L34 28 L30 32" stroke="#ffc845" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+  test:`<svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="14" fill="#fff"/><rect x="16" y="3" width="8" height="5" rx="2" fill="#ffc845"/><path d="M20 23 V13" stroke="#5a1d3a" stroke-width="3.5" stroke-linecap="round"/><path d="M20 23 L26 27" stroke="#ff6b4a" stroke-width="3" stroke-linecap="round"/></svg>`,
   rapid:`<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="15" fill="#ffc845" stroke="#7a5a00" stroke-width="3"/><path d="M20 22 L20 12 M20 22 L27 26" stroke="#7a5a00" stroke-width="3" stroke-linecap="round"/><rect x="16" y="2" width="8" height="5" rx="2" fill="#7a5a00"/></svg>`,
   parkour:`<svg viewBox="0 0 40 40"><rect x="2" y="26" width="14" height="12" fill="#145a68"/><rect x="24" y="18" width="14" height="20" fill="#145a68"/><circle cx="18" cy="8" r="4" fill="#fff"/><path d="M18 12 L16 20 L10 24 M16 20 L22 22 M17 15 L24 12 M17 15 L11 13" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`,
   review:`<svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="11" fill="none" stroke="#fff" stroke-width="4"/><path d="M25 25 L36 36" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M12 17 L16 21 L23 13" stroke="#3ddc84" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
@@ -325,8 +329,9 @@ function peekSheet(el){
 function closeSheet(){ document.querySelectorAll(".sheet, .sheetpeek").forEach(s => s.remove()); }
 function openPassage(pid, first){
   const P = PASS[pid]; if (!P) return;
-  openSheet(`<p class="small muted" style="margin:0 0 4px;font-weight:800">${esc(P.kind)} passage · untimed</p><h2 style="font-size:26px;margin-bottom:14px">${esc(P.title)}</h2>
+  openSheet(`<p class="small muted" style="margin:0 0 4px;font-weight:800">${esc(P.kind)} passage${T ? "" : " · untimed"}</p><h2 style="font-size:26px;margin-bottom:14px">${esc(P.title)}</h2>
   <div class="passage">${P.paras.map((t, i) => `<p><span>${i + 1}</span>${esc(t)}</p>`).join("")}</div>
+  ${P.g && window.DIAG ? `<figure class="dg" data-act="dgZoom">${DIAG.render(P.g)}</figure><p class="small muted center" style="margin:-4px 0 12px">${P.g.k === "grid" ? "Table 1" : "Figure 1"}</p>` : ""}
   <button class="btn" data-act="closesheet" style="width:100%">${first ? "Fight! Start the questions" : "Back to the question"}</button>`);
 }
 
@@ -336,7 +341,7 @@ const OOF = ["Ouch, not quite.","Miss! Learn it, then move on.","So close.","Plo
 function explainHTML(q, order, pickD, ok){
   const rows = order.map((orig, d) => `<li class="${orig === q.a ? "r" : ""} ${d === pickD && orig !== q.a ? "p" : ""}"><b>${LET[d]}. ${esc(q.o[orig])}${orig === q.a ? '<span class="tag">Best answer</span>' : d === pickD ? '<span class="tag">Your pick</span>' : ""}</b><span>${esc(q.w[orig])}</span></li>`).join("");
   return `<div class="verdict ${ok ? "ok" : "bad"}">${ok ? pickOne(PRAISE) : pickOne(OOF)}</div>${ok ? "" : `<div class="muted" style="font-weight:800">Best answer: ${LET[order.indexOf(q.a)]}</div>`}
-  <div class="takeaway"><small>High-yield takeaway</small>${esc(q.k)}</div>${solHTML(q)}<ul class="whys">${rows}</ul>`;
+  <div class="takeaway"><small>High-yield takeaway</small>${esc(q.k)}</div>${ok ? "" : whyHTML(q)}${solHTML(q)}<ul class="whys">${rows}</ul>`;
 }
 const prep = q => ({q, order: shuffle([0,1,2,3])});
 function optsHTML(cur){ return `<div class="opts">${cur.order.map((orig, d) => `<button class="opt" data-ans="${d}"><span class="L">${LET[d]}</span><span>${esc(cur.q.o[orig])}</span></button>`).join("")}</div>`; }
@@ -372,7 +377,12 @@ SCREENS.home = () => {
     </button>`; }).join("")}</div>
   <button class="mode train" data-go="train"><div class="mi" style="background:#ffc845">${ICON.train}</div><div><b>Training Grounds</b><span>${QB.length} hand-written + ${GEN.variants.toLocaleString()} generated questions. Filter by AAMC category and difficulty</span></div><span></span></button>
   <div class="planrow"><button class="mode plan" data-go="plan"><div class="mi" style="background:#7a2a2d">${ICON.plan}</div><div><b>Weak Spots</b><span>Your study plan from your mistakes</span></div></button>
-  <button class="mode plan" data-go="courses"><div class="mi" style="background:#1d4f7a">${ICON.course}</div><div><b>Mini Courses</b><span>${(window.COURSES || []).length} lessons with practice</span></div></button></div>
+  <button class="mode plan" data-go="courses"><div class="mi" style="background:#1d4f7a">${ICON.course}</div><div><b>Mini Courses</b><span>${(window.COURSES || []).length} lessons with practice</span></div></button>
+  ${(() => { const n = dueItems().length; return `<button class="mode plan" data-go="due"><div class="mi" style="background:#2f5a1d">${ICON.due}</div><div><b>Due Today</b><span>${n ? n + " topic" + (n === 1 ? "" : "s") + " to review" : "All caught up"}</span></div>${n ? `<span class="badge">${n}</span>` : ""}</button>`; })()}
+  <button class="mode plan" data-go="studyplan"><div class="mi" style="background:#5a3a1d">${ICON.splan}</div><div><b>Study Plan</b><span>${S.splan && S.splan.exam ? Math.max(0, Math.ceil((new Date(S.splan.exam + "T08:00:00") - Date.now()) / 864e5)) + " days to test day" : "Set your test date"}</span></div></button>
+  <button class="mode plan" data-act="mixedGo"><div class="mi" style="background:#3a1d5a">${ICON.mixed}</div><div><b>Mixed Practice</b><span>20 questions across all science topics</span></div></button>
+  <button class="mode plan" data-go="testMenu"><div class="mi" style="background:#5a1d3a">${ICON.test}</div><div><b>Test Mode</b><span>Timed sections and a score estimate</span></div></button>
+  <button class="mode plan" data-go="spass"><div class="mi" style="background:#1d5a52">${ICON.course}</div><div><b>Science Passages</b><span>${SPQ.length} experiment-based questions</span></div></button></div>
   <div class="sect">Challenges</div>
   <div class="modes">
     <button class="mode" data-go="daily"><div class="mi" style="background:#1d4f7a">${ICON.daily}</div><div><b>Daily Challenge</b><span>5 new questions every day. Keep your streak alive</span></div>${S.daily[dkey(new Date())] == null ? '<span class="badge">NEW</span>' : `<span class="pill">${S.daily[dkey(new Date())]}/5</span>`}</button>
@@ -754,14 +764,15 @@ function renderQuiz(){
   const cur = R.list[R.i];
   app.innerHTML = top(R.title, R.back, `<span class="pill">${R.i + 1}/${R.list.length}</span>`) + `
   ${cur.q.p ? `<button class="btn ghost passbtn" data-act="passage">Read the passage: ${esc(PASS[cur.q.p].title)}</button>` : ""}
-  <div class="card">${metaHTML(cur.q, R.right + " right")}<p class="qtext">${esc(cur.q.q)}</p>${figHTML(cur.q)}${optsHTML(cur)}<div id="explain"></div></div>`;
+  <div class="card">${metaHTML(cur.q, R.right + " right")}<p class="qtext">${esc(cur.q.q)}</p>${figHTML(cur.q)}${confHTML()}${optsHTML(cur)}<div id="explain"></div></div>`;
 }
 function answerQuiz(d){
   if (R.done) return; R.done = true;
   const cur = R.list[R.i], ok = cur.order[d] === cur.q.a; cur.ok = ok;
   markOpts(cur, d); record(cur.q, ok, R.mode, cur.order[d]); sfx(ok ? "ok" : "bad"); if (ok) R.right++; else missFX();
   const last = R.i + 1 >= R.list.length, ex = document.getElementById("explain");
-  ex.innerHTML = `<div class="explain">${explainHTML(cur.q, cur.order, d, ok)}<button class="btn" data-act="nextQuiz" style="width:100%">${last ? "See results" : "Next ›"}</button></div>`;
+  const cf = document.getElementById("conf"); if (cf) cf.remove();
+  ex.innerHTML = `<div class="explain">${confNote(ok)}${explainHTML(cur.q, cur.order, d, ok)}<button class="btn" data-act="nextQuiz" style="width:100%">${last ? "See results" : "Next ›"}</button></div>`;
   setTimeout(() => ex.scrollIntoView({behavior:"smooth", block:"start"}), 300);
 }
 function nextQuiz(){ if (R.i + 1 >= R.list.length) return R.onEnd ? R.onEnd(R) : go(typeof R.back === "string" ? R.back : "home"); R.i++; R.done = false; renderQuiz(); enter(); window.scrollTo(0, 0); const a = R.list[R.i - 1].q.p, b = R.list[R.i].q.p; if (b && b !== a) openPassage(b, true); }
@@ -1148,11 +1159,12 @@ function nextReview(){
 let planSec = "all", crsSec = "chem", curCourse = null, crsFrom = "courses", crsQuery = "", crsChk = {}, crsEx = {};
 const pctOf = x => Math.round(x * 100);
 const STATUS = {weak:["Needs work", "st-weak"], close:["Getting there", "st-close"], mastered:["Mastered", "st-ok"], few:["Not enough tries", "st-few"]};
-function planData(){ return window.CRS ? CRS.analyze(S, QB) : {items:[]}; }
+const SPQ = window.SPQ || [], QBA = QB.concat(SPQ);
+function planData(){ return window.CRS ? CRS.analyze(S, QBA) : {items:[]}; }
 const unitName = c => `${c} · ${CAT[c] || ""}`;
 function planCard(it){
   const c = it.course, title = c ? c.t : (CAT[it.unit] || it.unit), sub = `${SEC[it.s] ? SEC[it.s].name : ""} · ${c ? unitName(c.c[0]) : it.unit}`;
-  const sig = [it.wrong && `${it.wrong} wrong`, it.slow && `${it.slow} slow`, it.help && `${it.help} with help`].filter(Boolean).join(" · ");
+  const sig = [it.wrong && `${it.wrong} wrong`, it.slow && `${it.slow} slow`, it.help && `${it.help} with help or guessed`, it.cm && `${it.cm} confident miss${it.cm === 1 ? "" : "es"}`].filter(Boolean).join(" · ");
   const traps = it.traps.slice(0, 2).map(t => `<div class="trap"><small>You picked</small><b>${esc(t.pick)}</b><small>Why that's wrong</small><span>${esc(t.why)}</span><small>Correct answer</small><span class="ok">${esc(t.right)}</span></div>`).join("");
   return `<div class="plan-card ${it.status}"><div class="pc-top"><div><small>${esc(sub)}</small><b>${esc(title)}</b></div><span class="stpill ${STATUS[it.status][1]}">${STATUS[it.status][0]}</span></div>
   <div class="pbar"><i style="width:${Math.max(4, pctOf(it.score))}%"></i></div><p class="small muted" style="margin:4px 0 0">${pctOf(it.score)}% on your last ${it.n} tr${it.n === 1 ? "y" : "ies"}${sig ? " · " + sig : ""}</p>
@@ -1165,6 +1177,7 @@ SCREENS.plan = () => {
   const tries = (S.log || []).length + Object.values(S.seen || {}).reduce((a, b) => a + b.n, 0);
   app.innerHTML = top("Weak Spots") + `
   <p class="muted" style="margin:0 0 10px">Your study plan, built from your recent answers. Wrong answers, correct answers after a hint or 50/50, and slow correct answers all count. A topic is mastered at 80% or better on your recent tries.</p>
+  ${its.length ? whyPanel() : ""}
   <div class="chips">${["all"].concat(ORDER).map(s => `<button class="chip" data-plsec="${s}" aria-pressed="${planSec === s}">${s === "all" ? "All" : SEC[s].name}</button>`).join("")}</div>
   ${!its.length ? `<div class="card center" style="padding:22px;margin-top:14px"><b>No answers here yet</b><p class="muted">Answer some questions in any mode and your weak spots show up here, with mini courses to fix them.</p><button class="btn" data-go="train">Go to Training Grounds</button></div>` : ""}
   ${weak.length ? `<div class="sect">Needs work <span class="small muted">${weak.length}</span></div>${weak.map(planCard).join("")}` : its.length ? `<div class="card" style="padding:14px;margin-top:14px"><b>Nothing needs work right now.</b><p class="small muted" style="margin:4px 0 0">Keep practicing to confirm your strong topics.</p></div>` : ""}
@@ -1176,16 +1189,17 @@ SCREENS.plan = () => {
 };
 function practiceEnd(r, key, back){
   const xp = r.right * 8, coins = r.right * 2; addXP(xp); S.coins += coins; save(); sfx("win"); MUSIC.play("victory"); if (r.right === r.list.length) confetti(120);
+  const ivNext = srsUpdate(key, r.right / r.list.length);
   const it = planData().items.find(x => x.key === key), c = CRS.get(key), name = c ? c.t : (CAT[(key.split(":")[2])] || key);
   const st = it ? STATUS[it.status] : null;
   app.innerHTML = top("Practice complete", back) + `<div class="card center" style="padding:22px"><div class="scorebig" style="font-size:50px">${r.right}/${r.list.length}</div><div class="reward"><span class="pill">+${xp} XP</span><span class="pill">${COIN}+${coins}</span></div>
-    <p style="margin:12px 0 4px;font-weight:800">${esc(name)}</p>${it ? `<p class="small muted" style="margin:0 0 6px">Recent score now ${pctOf(it.score)}% on ${it.n} tries</p><span class="stpill ${st[1]}">${st[0]}</span>` : ""}
-    <div class="stack" style="margin-top:16px"><button class="btn" data-plpr="${key}" data-from="${back}">Practice again</button>${c ? `<button class="btn ghost" data-go="course:${c.id}">Open the mini course</button>` : ""}<button class="btn ghost" data-go="${back === "course" ? "course" : "plan"}">${back === "course" ? "Back to the course" : "Back to Weak Spots"}</button></div></div>`;
+    <p style="margin:12px 0 4px;font-weight:800">${esc(name)}</p>${it ? `<p class="small muted" style="margin:0 0 6px">Recent score now ${pctOf(it.score)}% on ${it.n} tries</p><span class="stpill ${st[1]}">${st[0]}</span>` : ""}<p class="small muted" style="margin:8px 0 0">Next review in ${ivNext} day${ivNext === 1 ? "" : "s"}.</p>
+    <div class="stack" style="margin-top:16px"><button class="btn" data-plpr="${key}" data-from="${back}">Practice again</button>${c ? `<button class="btn ghost" data-go="course:${c.id}">Open the mini course</button>` : ""}<button class="btn ghost" data-go="${back}">${{course:"Back to the course", due:"Back to Due Today", studyplan:"Back to Study Plan"}[back] || "Back to Weak Spots"}</button></div></div>`;
   enter();
 }
 let planBack = "plan";
 function crsOrder(l){ if (!l.some(q => q.p)) return shuffle(l); const g = [], by = {}; l.forEach(q => { const k = q.p || q.id; if (!by[k]) { by[k] = []; g.push(by[k]); } by[k].push(q); }); return g.flatMap(x => x); }
-function planPractice(key, back){ planBack = back === "course" ? "course" : "plan";
+function planPractice(key, back){ planBack = ["course", "due", "studyplan"].includes(back) ? back : "plan";
   let list;
   if (key.startsWith("u:")) { const [, s, c] = key.split(":"); const sc = q => { const sn = S.seen[q.id]; return !sn ? 1 : sn.n > sn.c ? 0 : 2 + sn.n; };
     list = shuffle(QB.filter(q => q.s === s && q.c === c)).sort((a, b) => sc(a) - sc(b)).slice(0, 10); }
@@ -1241,6 +1255,181 @@ function crsAnswer(i, d){
   if (res.length === n) { S.crs = S.crs || {}; S.crs[c.id] = {done:true, chk:res.filter(x => x.order[x.pick] === 0).length, at:Date.now()}; addXP(10); save(); }
   const y = window.scrollY; SCREENS.course(); window.scrollTo(0, y);
 }
+
+/* ================= Learning tools: confidence, miss reasons, spaced review, mixed practice, timed sections, study plan ================= */
+const CONF = [[2, "Sure"], [1, "Unsure"], [0, "Guess"]];
+const WHY = [["k", "Didn't know it", "Content gap: study the mini course for this topic, then practice it."], ["r", "Misread it", "Slow down: reread the question stem and underline what it asks before looking at choices."], ["t", "Fell for a trap", "Before picking, say why each wrong choice is wrong. Watch for extreme words and true-but-irrelevant choices."], ["m", "Rushed / out of time", "Pacing: aim for about 1.5 minutes per science question and 10 minutes per CARS passage."]];
+const confOn = () => S.confAsk !== false;
+function confHTML(){ return confOn() ? `<div class="conf" id="conf"><small>How sure are you?</small>${CONF.map(([v, n]) => `<button class="chip" data-conf="${v}" aria-pressed="false">${n}</button>`).join("")}</div>` : ""; }
+function setConf(v){ QSHOW.conf = v; document.querySelectorAll("[data-conf]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.conf === v ? "true" : "false")); sfx("tap"); }
+function confNote(ok){ const c = QSHOW.conf; if (c == null) return ""; if (!ok && c === 2) return `<div class="confnote bad"><b>Confident miss.</b> You were sure, so this is probably a misconception. It's saved to <i>Fix confident misses</i> in Weak Spots.</div>`; if (ok && c === 0) return `<div class="confnote"><b>Lucky guess.</b> This counts as shaky until you get it right when you're sure.</div>`; return ""; }
+function whyHTML(q){ return `<div class="whymiss" data-whyq="${esc(q.id)}"><small>Why did you miss it? (tap one)</small><div class="chips">${WHY.map(([c, n]) => `<button class="chip" data-why="${c}" aria-pressed="false">${n}</button>`).join("")}</div></div>`; }
+function setWhy(b){ const box = b.closest("[data-whyq]"); if (!box) return; const id = box.dataset.whyq, c = b.dataset.why; for (let i = (S.log || []).length - 1; i >= 0; i--) if (S.log[i].i === id) { S.log[i].y = c; break; } save();
+  box.querySelectorAll("[data-why]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); const tip = WHY.find(w => w[0] === c); let el = box.querySelector(".whytip"); if (!el) { el = document.createElement("p"); el.className = "whytip small"; box.appendChild(el); } el.textContent = tip[2]; sfx("tap"); }
+
+/* ---- Spaced review ---- */
+const IVS = [1, 3, 7, 16, 35, 60], DAY = 864e5;
+const dayStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function srsSync(A){ S.srs = S.srs || {}; let ch = 0;
+  for (const it of A.items) { if (it.status === "few" || S.srs[it.key]) continue; S.srs[it.key] = it.status === "mastered" ? {due:dayStart() + 7 * DAY, iv:7} : {due:dayStart(), iv:0}; ch = 1; }
+  if (ch) save(); }
+function srsUpdate(key, frac){ S.srs = S.srs || {}; const e = S.srs[key] || {iv:0}; let iv;
+  if (frac >= .8) iv = IVS.find(x => x > e.iv) || 90; else if (frac >= .6) iv = Math.max(1, Math.min(e.iv || 1, 3)); else iv = 1;
+  S.srs[key] = {due:dayStart() + iv * DAY, iv, last:Date.now()}; save(); return iv; }
+function dueItems(A){ A = A || planData(); srsSync(A); const end = dayStart() + DAY, map = {}; A.items.forEach(it => map[it.key] = it);
+  return Object.entries(S.srs || {}).filter(([k, e]) => e.due < end && map[k]).map(([k, e]) => Object.assign({due:e.due, iv:e.iv}, map[k])).sort((a, b) => a.due - b.due || a.score - b.score); }
+const itemName = it => it.course ? it.course.t : `${it.unit} · ${CAT[it.unit] || ""}`;
+SCREENS.due = () => {
+  const A = planData(), due = dueItems(A), up = [];
+  for (let d = 1; d <= 7; d++) { const a = dayStart() + d * DAY; up.push(Object.values(S.srs || {}).filter(e => e.due >= a && e.due < a + DAY).length); }
+  app.innerHTML = top("Due Today") + `<p class="muted" style="margin:0 0 10px">Spaced review brings each topic back right before you'd start to forget it. Score 80% or better and the next review waits longer (1, 3, 7, 16, 35, then 60 days). Miss a lot and it comes back tomorrow.</p>
+  ${due.length ? `<button class="btn" data-act="dueAll" style="width:100%;margin-bottom:12px">Review all due topics (${Math.min(20, due.length * 4)} questions)</button>${due.map(it => `<div class="crs-row" style="cursor:default"><div><b>${esc(itemName(it))}</b><span class="small muted">${SEC[it.s] ? SEC[it.s].name : ""} · recent ${pctOf(it.score)}% · ${it.iv ? "last gap " + it.iv + " day" + (it.iv === 1 ? "" : "s") : "first review"}</span></div><button class="btn small" data-plpr="${it.key}" data-from="due">Review</button></div>`).join("")}` : `<div class="card center" style="padding:22px"><b>Nothing is due today.</b><p class="muted">${Object.keys(S.srs || {}).length ? "Come back tomorrow, or do some mixed practice." : "Answer questions in any mode; topics you've practiced will be scheduled here."}</p><button class="btn" data-act="mixedGo">Mixed practice</button></div>`}
+  <div class="sect">Coming up</div><div class="upbars">${up.map((n, i) => `<div><i style="height:${Math.min(60, n * 8) + 4}px"></i><small>${["Su","Mo","Tu","We","Th","Fr","Sa"][new Date(dayStart() + (i + 1) * DAY).getDay()]}</small><b>${n}</b></div>`).join("")}</div>`;
+};
+function dueAll(){ const due = dueItems(), list = [], keyOf = {};
+  for (const it of due) { const pool = it.key.startsWith("u:") ? shuffle(QB.filter(q => q.s === it.s && q.c === it.unit && !q.crs)).slice(0, 4) : CRS.poolFor(it.key, QB, S, 4).slice(0, 4); pool.forEach(q => { if (!keyOf[q.id]) { keyOf[q.id] = it.key; list.push(q); } }); if (list.length >= 20) break; }
+  if (!list.length) return toast("Nothing due right now");
+  startQuiz({title:"Spaced review", list:crsOrder(list).map(prep), back:"due", mode:"due", onEnd:r => { const by = {}; r.list.forEach(x => { const k = keyOf[x.q.id]; (by[k] = by[k] || [0, 0])[1]++; if (x.ok) by[k][0]++; }); for (const k in by) srsUpdate(k, by[k][0] / by[k][1]); endScreen(r, "Spaced review done", "due", `${Object.keys(by).length} topics rescheduled based on how you did.`); }}); }
+
+/* ---- Generic end screen with section breakdown ---- */
+function endScreen(r, title, back, note){
+  const xp = r.right * 8, coins = r.right * 2; addXP(xp); S.coins += coins; save(); sfx("win"); MUSIC.play("victory"); if (r.right === r.list.length) confetti(120);
+  const by = {}; r.list.forEach(x => { const s = x.q.s; (by[s] = by[s] || [0, 0])[1]++; if (x.ok) by[s][0]++; });
+  app.innerHTML = top(title, back) + `<div class="card center" style="padding:22px"><div class="scorebig" style="font-size:50px">${r.right}/${r.list.length}</div><div class="reward"><span class="pill">+${xp} XP</span><span class="pill">${COIN}+${coins}</span></div>
+  ${note ? `<p class="small muted">${note}</p>` : ""}<div class="chips" style="justify-content:center;margin-top:8px">${Object.entries(by).map(([s, v]) => `<span class="chip">${SEC[s].name}: ${v[0]}/${v[1]}</span>`).join("")}</div>
+  <div class="stack" style="margin-top:16px"><button class="btn" data-go="plan">See Weak Spots</button><button class="btn ghost" data-go="${back}">Back</button></div></div>`;
+  enter(); }
+
+/* ---- Mixed practice (interleaved) ---- */
+function mixedGo(){
+  const A = planData(), sci = ["chem", "bio", "psy"], used = new Set(), list = [];
+  const add = q => { if (q && !used.has(q.id) && !q.p) { used.add(q.id); list.push(q); } };
+  const weakKeys = A.items.filter(it => sci.includes(it.s) && (it.status === "weak" || it.status === "close")).slice(0, 6);
+  weakKeys.forEach(it => { const p = it.key.startsWith("u:") ? shuffle(QB.filter(q => q.s === it.s && q.c === it.unit)) : CRS.poolFor(it.key, QB, S, 3); p.slice(0, 2).forEach(add); });
+  const unseen = q => !S.seen[q.id] ? 0 : 1, cats = shuffle(sci.flatMap(s => SEC_CATS[s].map(c => [s, c])));
+  for (let round = 0; list.length < 20 && round < 3; round++) for (const [s, c] of cats) { if (list.length >= 20) break; const p = shuffle(QB.filter(q => q.s === s && q.c === c && !q.p && !used.has(q.id))).sort((a, b) => unseen(a) - unseen(b)); add(p[0]); }
+  S.mixedDay = today(); save();
+  startQuiz({title:"Mixed Practice", list:shuffle(list).slice(0, 20).map(prep), back:"home", mode:"mixed", onEnd:r => endScreen(r, "Mixed practice done", "home", "Mixing topics is harder than one-unit practice, and it builds the skill of spotting which concept a question is testing.")});
+}
+
+/* ---- Timed sections and score estimate ---- */
+const TLEN = {full:{sci:[59, 95], cars:[53, 90], n:"Full section"}, half:{sci:[30, 48], cars:[27, 46], n:"Half section"}, quick:{sci:[15, 24], cars:[12, 21], n:"Quick set"}};
+const EST = [[0, 118], [.2, 118], [.35, 120], [.45, 122], [.55, 124], [.62, 125], [.68, 126], [.74, 127], [.8, 128], [.85, 129], [.9, 130], [.95, 131], [.98, 132], [1, 132]];
+function estScaled(p){ for (let i = 1; i < EST.length; i++) if (p <= EST[i][0]) { const [x0, y0] = EST[i - 1], [x1, y1] = EST[i]; return Math.round(y0 + (y1 - y0) * (p - x0) / (x1 - x0 || 1)); } return 132; }
+function latestEst(){ const L = {}; (S.tests || []).forEach(t => { if (t.n >= 12 && (!L[t.sec] || t.at > L[t.sec].at)) L[t.sec] = t; }); return L; }
+let T = null, testSec = "chem", testLen = "half";
+SCREENS.testMenu = () => {
+  const L = latestEst(), all = ORDER.every(s => L[s]), tot = all ? ORDER.reduce((a, s) => a + L[s].scaled, 0) : null, hist = (S.tests || []).slice(-6).reverse();
+  app.innerHTML = top("Test Mode") + `<p class="muted" style="margin:0 0 10px">Real MCAT timing, no explanations until the end, and a review screen to flag and revisit questions.</p>
+  <div class="card" style="padding:16px"><div class="small muted" style="font-weight:800">Score estimate</div>
+  <div class="scorebig" style="font-size:40px;margin:4px 0">${tot ? tot + '<span class="small muted"> / 528</span>' : '<span style="font-size:22px">Not enough sections yet</span>'}</div>
+  <div class="chips">${ORDER.map(s => `<span class="chip">${SEC[s].name}: ${L[s] ? L[s].scaled : "not yet"}</span>`).join("")}</div>
+  <p class="small muted" style="margin:8px 0 0">${tot ? "Sum of your latest timed section in each area." : "Take a timed section (Quick or longer) in each area to see a total."} This is a rough estimate from app questions. Official AAMC practice exams are the best predictor of your real score.</p></div>
+  <div class="sect">Section</div><div class="chips">${ORDER.map(s => `<button class="chip" data-tsec="${s}" aria-pressed="${testSec === s}">${SEC[s].name}</button>`).join("")}</div>
+  <div class="sect">Length</div><div class="stack">${Object.entries(TLEN).map(([k, v]) => { const [n, m] = v[testSec === "cars" ? "cars" : "sci"]; return `<button class="mode" data-tlen="${k}" aria-pressed="${testLen === k}"><div><b>${v.n}</b><span>About ${n} questions in ${m} minutes</span></div></button>`; }).join("")}</div>
+  <button class="btn" data-act="testGo" style="width:100%;margin-top:14px">Start ${SEC[testSec].name} · ${TLEN[testLen].n}</button>
+  ${hist.length ? `<div class="sect">Recent sections</div>${hist.map(t => `<div class="crs-row" style="cursor:default"><div><b>${SEC[t.sec].name} · ${TLEN[t.len] ? TLEN[t.len].n : ""}</b><span class="small muted">${new Date(t.at).toLocaleDateString()} · ${t.right}/${t.n} · ${t.pace}s per question</span></div><span class="pill">${t.scaled}</span></div>`).join("")}` : ""}`;
+};
+function buildTest(sec, len){
+  const [n, min] = TLEN[len][sec === "cars" ? "cars" : "sci"], pool = QBA.filter(q => q.s === sec && !q.crs);
+  const groups = {}; pool.forEach(q => { if (q.p) (groups[q.p] = groups[q.p] || []).push(q); });
+  const sets = shuffle(Object.values(groups)).sort((a, b) => (a.some(q => S.seen[q.id]) ? 1 : 0) - (b.some(q => S.seen[q.id]) ? 1 : 0));
+  const list = [], passTarget = sec === "cars" ? n : Math.round(n * .75);
+  for (const g of sets) { if (list.length >= passTarget) break; if (sec !== "cars" && list.length + g.length > passTarget + 2) continue; list.push(...g.slice(0, 7)); }
+  if (list.length < n) { const disc = shuffle(pool.filter(q => !q.p)).sort((a, b) => (S.seen[a.id] ? 1 : 0) - (S.seen[b.id] ? 1 : 0)); for (const q of disc) { if (list.length >= n) break; list.push(q); } }
+  return {list:list.slice(0, sec === "cars" ? list.length : n), min};
+}
+function startTest(){ const {list, min} = buildTest(testSec, testLen); if (!list.length) return toast("No questions for this section yet");
+  clearTimers(); closeSheet(); screen = "test"; R = null;
+  T = {sec:testSec, len:testLen, list:list.map(prep), i:0, ans:{}, flag:{}, spent:list.map(() => 0), t0:Date.now(), limit:min * 60000 * list.length / TLEN[testLen][testSec === "cars" ? "cars" : "sci"][0], vt:Date.now(), rev:false};
+  timers.push(setInterval(testTick, 1000)); renderTest(); enter(); if (T.list[0].q.p) openPassage(T.list[0].q.p, true); }
+const clock = ms => { ms = Math.max(0, ms); const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60; return m + ":" + String(s).padStart(2, "0"); };
+function testTick(){ if (!T) return; const left = T.limit - (Date.now() - T.t0), el = document.getElementById("tclock"); if (el) { el.textContent = clock(left); el.classList.toggle("low", left < 5 * 60000); } if (left <= 0) { toast("Time's up"); endTest(); } }
+function testLeave(){ if (T && !T.rev) { T.spent[T.i] += Date.now() - T.vt; T.vt = Date.now(); } }
+function renderTest(){ const cur = T.list[T.i], a = T.ans[T.i], left = T.limit - (Date.now() - T.t0);
+  app.innerHTML = `<div class="top"><button class="iconbtn" data-act="testReview" aria-label="Review">▦</button><div class="title sp">${SEC[T.sec].name} · ${T.i + 1}/${T.list.length}</div><span class="pill" id="tclock">${clock(left)}</span></div>
+  ${cur.q.p ? `<button class="btn ghost passbtn" data-act="testPass">Read the passage: ${esc(PASS[cur.q.p].title)}</button>` : ""}
+  <div class="card"><p class="qtext">${esc(cur.q.q)}</p>${cur.q.g && window.DIAG ? `<figure class="dg" data-act="dgZoom">${DIAG.render(cur.q.g)}</figure>` : ""}
+  <div class="opts">${cur.order.map((orig, d) => `<button class="opt ${a === d ? "picked" : ""}" data-tans="${d}"><span class="L">${LET[d]}</span><span>${esc(cur.q.o[orig])}</span></button>`).join("")}</div></div>
+  <div class="testnav"><button class="btn ghost" data-act="testPrev" ${T.i ? "" : "disabled"}>‹ Prev</button><button class="btn ghost ${T.flag[T.i] ? "flagged" : ""}" data-act="testFlag">${T.flag[T.i] ? "Flagged" : "Flag"}</button><button class="btn" data-act="testNext">${T.i + 1 >= T.list.length ? "Review" : "Next ›"}</button></div>`; }
+function testMove(d){ testLeave(); const ni = T.i + d; if (ni >= T.list.length) return testReview(); if (ni < 0) return; const pp = T.list[T.i].q.p; T.i = ni; T.rev = false; renderTest(); window.scrollTo(0, 0); const np = T.list[T.i].q.p; if (np && np !== pp) openPassage(np, true); }
+function testReview(){ testLeave(); T.rev = true; const un = T.list.filter((_, i) => T.ans[i] == null).length, fl = Object.values(T.flag).filter(Boolean).length;
+  app.innerHTML = `<div class="top"><div class="title sp">Review</div><span class="pill" id="tclock">${clock(T.limit - (Date.now() - T.t0))}</span></div>
+  <p class="muted">${un} unanswered · ${fl} flagged. Tap a number to go back.</p>
+  <div class="tgrid">${T.list.map((_, i) => `<button class="${T.ans[i] == null ? "un" : "done"} ${T.flag[i] ? "fl" : ""}" data-tgo="${i}">${i + 1}</button>`).join("")}</div>
+  <div class="stack" style="margin-top:16px"><button class="btn" data-act="testEnd">End section</button><button class="btn ghost" data-tgo="${T.i}">Back to question ${T.i + 1}</button></div>`; window.scrollTo(0, 0); }
+function endTest(){ if (!T) return; testLeave(); clearTimers(); const X = T; T = null; let right = 0;
+  X.list.forEach((cur, i) => { const d = X.ans[i], ok = d != null && cur.order[d] === cur.q.a; cur.ok = ok; cur.pick = d; if (ok) right++; if (d != null) { QSHOW = {id:cur.q.id, t:Date.now() - X.spent[i], help:false, conf:null}; record(cur.q, ok, "test", cur.order[d]); } });
+  const n = X.list.length, pct = right / n, scaled = estScaled(pct), used = Math.min(X.limit, Date.now() - X.t0), pace = Math.round(used / 1000 / n), target = X.sec === "cars" ? 102 : 97;
+  S.tests = (S.tests || []).concat([{sec:X.sec, len:X.len, n, right, pct, scaled, pace, at:Date.now()}]).slice(-60); addXP(right * 10); save(); sfx("win"); MUSIC.play("victory");
+  const slow = X.list.map((c, i) => [i, X.spent[i]]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  screen = "testResult"; TR = X;
+  app.innerHTML = top("Section results", "testMenu") + `<div class="card center" style="padding:20px"><div class="small muted" style="font-weight:800">${SEC[X.sec].name} · ${TLEN[X.len].n}</div><div class="scorebig" style="font-size:48px">${right}/${n}</div>
+  <div class="reward"><span class="pill">Estimate: ${scaled} (118 to 132)</span><span class="pill">+${right * 10} XP</span></div>
+  <p class="small muted">Pace: ${pace} s per question (target about ${target} s). ${pace > target * 1.1 ? "You're running slow; practice moving on and flagging." : pace < target * .6 && pct < .7 ? "You have time to spare; slow down and reread." : "Good pacing."}</p>
+  <p class="small muted">Longest questions: ${slow.map(([i, ms]) => `#${i + 1} (${Math.round(ms / 1000)} s)`).join(", ")}</p></div>
+  <div class="sect">Review your answers</div><div class="tgrid">${X.list.map((c, i) => `<button class="${c.ok ? "ok" : c.pick == null ? "un" : "bad"}" data-tres="${i}">${i + 1}</button>`).join("")}</div>
+  <p class="small muted">Green: right · red: wrong · grey: skipped. Tap any number to see the explanation and tag why you missed it.</p>
+  <button class="btn ghost" data-go="plan" style="width:100%;margin-top:10px">See Weak Spots</button>`; enter(); }
+let TR = null;
+function testResItem(i){ const cur = TR.list[i]; sfx("tap");
+  openSheet(`${cur.q.p ? `<button class="btn ghost" data-crspass="${esc(cur.q.p)}" style="width:100%;margin-bottom:8px">Read the passage: ${esc(PASS[cur.q.p].title)}</button>` : ""}<p class="qtext">${esc(cur.q.q)}</p>${cur.q.g && window.DIAG ? `<figure class="dg">${DIAG.render(cur.q.g)}</figure>` : ""}<div class="explain">${explainHTML(cur.q, cur.order, cur.pick == null ? -1 : cur.pick, cur.ok)}</div><button class="btn" data-act="closesheet" style="width:100%">Back</button>`); }
+
+/* ---- Science passages (untimed practice) ---- */
+let spSec = "chem";
+SCREENS.spass = () => {
+  const ids = Object.keys(PASS).filter(id => PASS[id].sci && PASS[id].s === spSec);
+  app.innerHTML = top("Science Passages") + `<p class="muted" style="margin:0 0 10px">On the real MCAT most science questions come with a passage about an experiment. Read the setup, study the table or graph, then answer. Tap the figure to zoom in.</p>
+  <div class="chips">${["chem", "bio", "psy"].map(s => `<button class="chip" data-spsec="${s}" aria-pressed="${spSec === s}">${SEC[s].name} ${Object.keys(PASS).filter(id => PASS[id].sci && PASS[id].s === s).length}</button>`).join("")}</div>
+  ${ids.map(id => { const qs = SPQ.filter(q => q.p === id), done = qs.filter(q => S.seen[q.id]).length, right = qs.filter(q => S.seen[q.id] && S.seen[q.id].c > 0).length, c = qs[0] && qs[0].c;
+    return `<button class="crs-row" data-sprun="${id}"><div><b>${esc(PASS[id].title)}</b><span class="small muted">${esc(c || "")} · ${esc(CAT[c] || "")} · ${qs.length} questions</span></div><span class="pill">${done ? right + "/" + qs.length : "New"}</span></button>`; }).join("")}
+  <p class="small muted" style="margin-top:12px">These passages also appear in timed sections in Test Mode.</p>`;
+};
+function spRun(id){ const qs = SPQ.filter(q => q.p === id); if (!qs.length) return;
+  startQuiz({title:PASS[id].title, list:qs.map(prep), back:"spass", mode:"spass", onEnd:r => endScreen(r, "Passage complete", "spass", "Science passages test reading data and reasoning from an experiment, not just recall.")}); }
+
+/* ---- Study plan ---- */
+function planPhase(days){ return days > 90 ? ["Content review", "Learn each topic once through the mini courses, with daily practice and spaced review."] : days > 28 ? ["Practice and application", "Shift toward mixed practice, timed sections and fixing weak spots. Start official AAMC materials."] : ["Final stretch", "Full-length practice exams (official AAMC), timed sections, and review of your misses. Light new content only."]; }
+function todayCount(pred){ const t0 = dayStart(); return (S.log || []).filter(e => e.t >= t0 && (!pred || pred(e))).length; }
+function nextUnit(){ const ord = ["chem", "bio", "psy"], s = ord[new Date().getDate() % 3], cov = SEC_CATS[s].map(c => { const qs = QB.filter(q => q.s === s && q.c === c); return [c, qs.filter(q => S.seen[q.id]).length / Math.max(1, qs.length)]; }).sort((a, b) => a[1] - b[1]); return [s, cov[0][0], cov[0][1]]; }
+SCREENS.studyplan = () => {
+  const P = S.splan;
+  if (!P || !P.exam) { app.innerHTML = top("Study Plan") + `<p class="muted">Tell the app your test date and how much you can study, and it builds each day's plan from your Weak Spots, spaced reviews and timed practice.</p>
+    <div class="card" style="padding:16px"><label class="small" style="font-weight:800">MCAT test date</label><input type="date" id="spDate" class="crs-search" style="margin:6px 0 12px" min="${new Date().toISOString().slice(0, 10)}">
+    <label class="small" style="font-weight:800">Hours you can study per week</label><select id="spHrs" class="crs-search" style="margin-top:6px">${[5, 10, 15, 20, 25, 30, 40].map(h => `<option value="${h}" ${h === 15 ? "selected" : ""}>${h} hours</option>`).join("")}</select>
+    <button class="btn" data-act="spSave" style="width:100%;margin-top:14px">Build my plan</button></div>`; return; }
+  const exam = new Date(P.exam + "T08:00:00"), days = Math.ceil((exam - Date.now()) / DAY), [ph, phd] = planPhase(days), mins = Math.round(P.hrs * 60 / 7), goalQ = Math.max(10, Math.round(mins / 3));
+  const A = planData(), due = dueItems(A), weak = A.items.filter(it => it.status === "weak" && it.course).slice(0, 2), [us, uc, ucov] = nextUnit(), done = todayCount(), dow = new Date().getDay();
+  const testDay = days <= 28 ? dow % 2 === 0 : days <= 90 ? (dow === 2 || dow === 5) : dow === 6;
+  const testedToday = (S.tests || []).some(t => t.at >= dayStart()), carsToday = todayCount(e => e.s === "cars"), mixedToday = S.mixedDay === today();
+  const tasks = [];
+  tasks.push({t:due.length ? `Spaced review: ${due.length} topic${due.length === 1 ? "" : "s"} due` : "Spaced review: all caught up", d:!due.length, b:due.length ? `<button class="btn small" data-go="due">Go</button>` : ""});
+  weak.forEach(it => tasks.push({t:`Fix a weak spot: ${it.course.t} (${pctOf(it.score)}%)`, d:todayCount(e => e.k === it.key) >= 5, b:`<button class="btn small" data-go="course:${it.course.id}" data-from="studyplan">Course</button>`}));
+  if (days > 28) tasks.push({t:`New content: ${SEC[us].name} ${uc} · ${CAT[uc] || ""} (${pctOf(ucov)}% seen)`, d:todayCount(e => e.c === uc) >= 8, b:`<button class="btn small" data-plpr="u:${us}:${uc}" data-from="studyplan">Practice</button>`});
+  tasks.push({t:"CARS: one passage", d:carsToday >= 4, b:`<button class="btn small" data-act="spCars">Go</button>`});
+  if (days <= 120) { const nx = Object.keys(PASS).filter(id => PASS[id].sci).find(id => !SPQ.some(q => q.p === id && S.seen[q.id])); if (nx) tasks.push({t:`Science passage: ${PASS[nx].title}`, d:todayCount(e => String(e.i).startsWith("sp:")) >= 5, b:`<button class="btn small" data-sprun="${nx}">Go</button>`}); }
+  if (days <= 90) tasks.push({t:"Mixed practice: 20 questions", d:mixedToday, b:`<button class="btn small" data-act="mixedGo">Go</button>`});
+  if (testDay) tasks.push({t:`Timed section (${days <= 28 ? "full" : days <= 90 ? "half" : "quick"})`, d:testedToday, b:`<button class="btn small" data-act="spTest" data-tl="${days <= 28 ? "full" : days <= 90 ? "half" : "quick"}">Go</button>`});
+  if (days <= 60 && (dow === 0 || dow === 6)) tasks.push({t:"Weekend: take an official AAMC full-length practice exam (outside the app) and review it", d:false, b:""});
+  app.innerHTML = top("Study Plan") + `<div class="card" style="padding:16px"><div class="small muted" style="font-weight:800">${days > 0 ? days + " days until your MCAT" : "Test day has passed"} · ${exam.toLocaleDateString()}</div>
+  <div style="font-size:22px;font-weight:900;margin:4px 0">${ph}</div><p class="small muted" style="margin:0">${phd}</p></div>
+  <div class="sect">Today <span class="small muted">goal about ${goalQ} questions (${mins} min)</span></div>
+  <div class="bar" style="margin-bottom:10px"><i style="width:${Math.min(100, 100 * done / goalQ)}%"></i></div><p class="small muted" style="margin:-4px 0 10px">${done} answered today</p>
+  ${tasks.map(k => `<div class="crs-row task ${k.d ? "done" : ""}" style="cursor:default"><div><b>${k.d ? "✓ " : ""}${esc(k.t)}</b></div>${k.d ? "" : k.b}</div>`).join("")}
+  <div class="sect">Settings</div><div class="stack"><button class="btn ghost" data-act="confToggle">Ask "How sure are you?" before answering: ${confOn() ? "On" : "Off"}</button><button class="btn ghost" data-act="spReset">Change test date or hours</button></div>`;
+};
+function spCars(){ const groups = {}; QB.filter(q => q.s === "cars" && q.p && !q.crs).forEach(q => (groups[q.p] = groups[q.p] || []).push(q)); const sets = Object.values(groups).sort((a, b) => a.filter(q => S.seen[q.id]).length - b.filter(q => S.seen[q.id]).length); const g = sets[0]; if (!g) return;
+  startQuiz({title:"CARS passage", list:g.map(prep), back:"studyplan", mode:"plan", onEnd:r => endScreen(r, "Passage done", "studyplan", "Aim for about 10 minutes per passage, questions included.")}); }
+
+/* ---- Confident misses set ---- */
+function confMisses(){ const last = {}; (S.log || []).forEach(e => last[e.i] = e); return Object.values(last).filter(e => !e.ok && e.cf === 2).map(e => QBA.find(q => q.id === e.i)).filter(Boolean); }
+function confGo(){ const l = confMisses().slice(-15); if (!l.length) return toast("No confident misses right now");
+  startQuiz({title:"Fix confident misses", list:crsOrder(l).map(prep), back:"plan", mode:"plan", onEnd:r => endScreen(r, "Misconceptions reviewed", "plan", "Questions you now get right drop off this list.")}); }
+function whyPanel(){ const t0 = Date.now() - 60 * DAY, w = (S.log || []).filter(e => !e.ok && e.t > t0), tagged = w.filter(e => e.y), cm = confMisses().length;
+  const cnt = {}; tagged.forEach(e => cnt[e.y] = (cnt[e.y] || 0) + 1); const topW = WHY.slice().sort((a, b) => (cnt[b[0]] || 0) - (cnt[a[0]] || 0))[0];
+  return `<div class="card" style="padding:14px;margin-bottom:12px"><b>Why you miss questions</b>${tagged.length ? `<div class="whybars">${WHY.map(([c, n]) => `<div><span>${n}</span><i style="width:${Math.round(100 * (cnt[c] || 0) / tagged.length)}%"></i><b>${cnt[c] || 0}</b></div>`).join("")}</div><p class="small" style="margin:8px 0 0"><b>Biggest pattern:</b> ${esc(topW[2])}</p>` : `<p class="small muted" style="margin:6px 0 0">After a wrong answer, tap why you missed it. Patterns show up here.</p>`}
+  <p class="small muted" style="margin:6px 0 0">${tagged.length} of ${w.length} misses in the last 60 days tagged.</p>${cm ? `<button class="btn" data-act="confGo" style="width:100%;margin-top:10px">Fix confident misses (${cm})</button>` : ""}</div>`; }
+
 SCREENS.profile = () => {
   const L = lvlOf(S.xp), total = Object.values(S.stats).reduce((a, b) => a + b.n, 0);
   const item = (kind, key, label, price, svg) => { const own = S.owned[kind].includes(key), eq = (kind === "colors" ? S.color : S.hat) === key; return `<button class="item ${eq ? "eq" : ""}" data-buy="${kind}|${key}">${svg}<div>${label}</div><div class="small" style="color:${own ? "var(--mute)" : "var(--gold)"}">${eq ? "Equipped" : own ? "Owned" : COIN + price}</div></button>`; };
@@ -1579,6 +1768,15 @@ function onClick(e){
   if (ds.crsec) { crsSec = ds.crsec; crsQuery = ""; sfx("tap"); return go("courses"); }
   if (ds.qc) { const [i, d] = ds.qc.split(":").map(Number); return crsAnswer(i, d); }
   if (ds.crspass) { sfx("tap"); return openPassage(ds.crspass, false); }
+  if (ds.conf != null) return setConf(+ds.conf);
+  if (ds.why) return setWhy(b);
+  if (ds.spsec) { spSec = ds.spsec; sfx("tap"); return go("spass"); }
+  if (ds.sprun) { sfx("tap"); return spRun(ds.sprun); }
+  if (ds.tsec) { testSec = ds.tsec; sfx("tap"); return go("testMenu"); }
+  if (ds.tlen) { testLen = ds.tlen; sfx("tap"); const y = scrollY; go("testMenu"); return scrollTo(0, y); }
+  if (ds.tans != null && T) { T.ans[T.i] = +ds.tans; sfx("tap"); document.querySelectorAll("[data-tans]").forEach(x => x.classList.toggle("picked", x === b)); return; }
+  if (ds.tgo != null && T) { sfx("tap"); T.i = +ds.tgo; T.rev = false; T.vt = Date.now(); renderTest(); return window.scrollTo(0, 0); }
+  if (ds.tres != null && TR) return testResItem(+ds.tres);
   if (ds.exstep != null) { const k = curCourse + ds.exstep; crsEx[k] = (crsEx[k] || 0) + 1; sfx("tap"); const y = window.scrollY; SCREENS.course(); window.scrollTo(0, y); return; }
   if (ds.world) { sfx("tap"); return go("world", ds.world); }
   if (ds.stage) { sfx("tap"); const [s, st] = ds.stage.split("|"); return startStage(s, +st); }
@@ -1620,6 +1818,21 @@ function onClick(e){
     case "studyNext": if (R.i + 1 >= R.list.length) return go("codex"); R.i++; R.flip = false; renderStudy(); return;
     case "dailyGo": sfx("tap"); return startDaily();
     case "nextQuiz": return nextQuiz();
+    case "dueAll": sfx("tap"); return dueAll();
+    case "mixedGo": sfx("tap"); return mixedGo();
+    case "testGo": sfx("tap"); return startTest();
+    case "testNext": sfx("tap"); return testMove(1);
+    case "testPrev": sfx("tap"); return testMove(-1);
+    case "testFlag": T.flag[T.i] = !T.flag[T.i]; sfx("tap"); { const y = scrollY; renderTest(); scrollTo(0, y); } return;
+    case "testReview": sfx("tap"); return testReview();
+    case "testPass": sfx("tap"); return openPassage(T.list[T.i].q.p, false);
+    case "testEnd": { const un = T.list.filter((_, i) => T.ans[i] == null).length; if (un && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = `End with ${un} unanswered? Tap again`; return; } return endTest(); }
+    case "spSave": { const d = document.getElementById("spDate").value, h = +document.getElementById("spHrs").value; if (!d) return toast("Pick your test date"); S.splan = {exam:d, hrs:h}; save(); sfx("win"); return go("studyplan"); }
+    case "spReset": S.splan = null; save(); return go("studyplan");
+    case "spCars": sfx("tap"); return spCars();
+    case "spTest": testLen = b.dataset.tl; sfx("tap"); return go("testMenu");
+    case "confToggle": S.confAsk = !confOn(); save(); sfx("tap"); return go("studyplan");
+    case "confGo": sfx("tap"); return confGo();
     case "dxGo": sfx("tap"); return startDx();
     case "dxClue": return dxClue();
     case "nextDx": return nextDx();

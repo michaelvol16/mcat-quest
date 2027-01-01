@@ -39,15 +39,15 @@ window.CRS = (() => {
     for (const e of log) { const q0 = qmap[e.i], key = q0 ? (courseOf(q0) || "u:" + q0.s + ":" + q0.c) : (e.k || (e.c ? "u:" + e.s + ":" + e.c : null)); if (!key) continue; (groups[key] = groups[key] || []).push(e); }
     const out = [];
     for (const key in groups) {
-      const all = groups[key].sort((a, b) => b.t - a.t), rec = all.slice(0, 12); let sum = 0, wrong = 0, slow = 0, help = 0;
-      for (const e of rec) { let cr = 1; if (!e.ok) { cr = 0; wrong++; } else if (e.h) { cr = .5; help++; } else if (e.ms > slowAt && e.ms < 600000) { cr = .75; slow++; } sum += cr; }
+      const all = groups[key].sort((a, b) => b.t - a.t), rec = all.slice(0, 12); let sum = 0, wrong = 0, slow = 0, help = 0, cm = 0;
+      for (const e of rec) { let cr = 1; if (!e.ok) { cr = 0; wrong++; if (e.cf === 2) cm++; } else if (e.h || e.cf === 0) { cr = .5; help++; } else if (e.ms > slowAt && e.ms < 600000) { cr = .75; slow++; } sum += cr; }
       const n = rec.length, score = n ? sum / n : 0, last = rec[0] ? rec[0].t : 0;
       const traps = []; const seenQ = new Set();
       for (const e of rec) { if (e.ok || e.p == null || e.p === 0 || seenQ.has(e.i)) continue; const q = qmap[e.i]; if (!q || !q.w || !q.w[e.p]) continue; seenQ.add(e.i); traps.push({q:q.q, pick:q.o[e.p], why:q.w[e.p], right:q.o[q.a || 0], id:q.id}); if (traps.length >= 3) break; }
       const status = n < 2 ? "few" : score >= .8 ? (n >= 4 ? "mastered" : "few") : score >= .6 ? "close" : "weak";
       const recent = last && Date.now() - last < 3 * 864e5 ? 1 : 0;
       const isUnit = key.startsWith("u:"), parts = isUnit ? key.split(":") : null, c = isUnit ? null : get(key);
-      out.push({key, course:c, unit:isUnit ? parts[2] : c && c.c[0], s:isUnit ? parts[1] : c && c.s, n, score, wrong, slow, help, traps, status, total:all.length, pr:(1 - score) * Math.min(n, 10) + recent});
+      out.push({key, course:c, unit:isUnit ? parts[2] : c && c.c[0], s:isUnit ? parts[1] : c && c.s, n, score, wrong, slow, help, cm, traps, status, total:all.length, pr:(1 - score) * Math.min(n, 10) + recent + cm * .5});
     }
     return {items:out.sort((a, b) => b.pr - a.pr), slowAt};
   }
