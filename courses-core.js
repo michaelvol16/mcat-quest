@@ -6,7 +6,8 @@ window.COURSES = window.COURSES || [];
 window.QB = window.QB || [];
 window.addCourses = list => list.forEach(c => {
   c.c = [].concat(c.c); window.COURSES.push(c);
-  const mk = (arr, role) => (arr || []).forEach((x, i) => window.QB.push({id:`cq:${c.id}:${role}${i}`, s:c.s, c:c.c[0], d:x[0], t:c.t, q:x[1], o:x[2], w:x[3], k:x[4], a:0, crs:c.id, role}));
+  if (c.pass) { window.PASSAGES = window.PASSAGES || {}; window.PASSAGES[c.pass.id] = c.pass; }
+  const mk = (arr, role) => (arr || []).forEach((x, i) => { const q = {id:`cq:${c.id}:${role}${i}`, s:c.s, c:c.c[0], d:x[0], t:c.t, q:x[1], o:x[2], w:x[3], k:x[4], a:0, crs:c.id, role}; const p = x[5] || (c.pass && c.pass.id); if (p) q.p = p; window.QB.push(q); });
   mk(c.qc, "c"); mk(c.pq, "p");
 });
 window.CRS = (() => {
@@ -56,6 +57,12 @@ window.CRS = (() => {
     const sc = q => { const sn = (S.seen || {})[q.id]; return !sn ? 1 : sn.n > sn.c ? 0 : 2 + sn.n; };
     const pick = bank.map(q => [sc(q) + Math.random(), q]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const ownSorted = own.map(q => [sc(q) + Math.random() * .5, q]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    if (c.s === "cars") { // keep each passage's questions together: own passage first, then whole bank passage sets
+      const list = ownSorted.slice(), groups = {};
+      pick.forEach(q => (groups[q.p || q.id] = groups[q.p || q.id] || []).push(q));
+      for (const g of Object.values(groups)) { if (list.length >= size + 2) break; list.push(...g.slice(0, 5)); }
+      return list;
+    }
     const list = []; let i = 0, j = 0;
     while (list.length < size && (i < ownSorted.length || j < pick.length)) { if (i < ownSorted.length && (list.length % 2 === 0 || j >= pick.length)) list.push(ownSorted[i++]); else if (j < pick.length) list.push(pick[j++]); }
     return list;

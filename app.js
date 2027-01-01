@@ -1184,13 +1184,14 @@ function practiceEnd(r, key, back){
   enter();
 }
 let planBack = "plan";
+function crsOrder(l){ if (!l.some(q => q.p)) return shuffle(l); const g = [], by = {}; l.forEach(q => { const k = q.p || q.id; if (!by[k]) { by[k] = []; g.push(by[k]); } by[k].push(q); }); return g.flatMap(x => x); }
 function planPractice(key, back){ planBack = back === "course" ? "course" : "plan";
   let list;
   if (key.startsWith("u:")) { const [, s, c] = key.split(":"); const sc = q => { const sn = S.seen[q.id]; return !sn ? 1 : sn.n > sn.c ? 0 : 2 + sn.n; };
     list = shuffle(QB.filter(q => q.s === s && q.c === c)).sort((a, b) => sc(a) - sc(b)).slice(0, 10); }
   else list = CRS.poolFor(key, QB, S, 10);
   if (!list.length) return toast("No questions for this yet");
-  startQuiz({title:"Weak spot practice", list:shuffle(list).map(prep), back:planBack, mode:"plan", onEnd:r => practiceEnd(r, key, planBack)});
+  startQuiz({title:"Weak spot practice", list:crsOrder(list).map(prep), back:planBack, mode:"plan", onEnd:r => practiceEnd(r, key, planBack)});
 }
 function crsStatus(id, map){ const it = map[id]; if (it && it.status !== "few") return it.status; const p = (S.crs || {})[id]; return p && p.done ? "done" : it ? "few" : "new"; }
 const CST = {weak:["Needs work", "st-weak"], close:["Getting there", "st-close"], mastered:["Mastered", "st-ok"], done:["Completed", "st-done"], few:["Started", "st-few"], new:["New", "st-new"]};
@@ -1204,7 +1205,7 @@ SCREENS.courses = () => {
   <p class="muted" style="margin:0 0 10px">Short lessons on every MCAT topic, each with diagrams, worked examples, common traps, a quick check and practice questions.</p>
   <div class="chips">${ORDER.map(s => `<button class="chip" data-crsec="${s}" aria-pressed="${crsSec === s}">${SEC[s].name} ${count(s)}</button>`).join("")}</div>
   ${list.length ? `<input class="crs-search" id="crsSearch" type="search" placeholder="Search ${SEC[crsSec].name} courses" value="${esc(crsQuery)}" aria-label="Search courses">` : ""}
-  ${!list.length ? `<div class="card center" style="padding:22px;margin-top:14px"><b>${SEC[crsSec].name} mini courses are coming next</b><p class="muted">Chem/Phys, Bio/Biochem and Psych/Soc are ready now. CARS skill courses arrive in the next update.</p></div>` : ""}
+  ${!list.length ? `<div class="card center" style="padding:22px;margin-top:14px"><b>${SEC[crsSec].name} mini courses are coming next</b><p class="muted">More courses for this section are on the way.</p></div>` : ""}
   ${units.map(u => `<div class="sect" style="font-size:16px">${esc(unitName(u))}</div><div class="crs-list">${shown.filter(c => c.c[0] === u).map(c => { const st = crsStatus(c.id, map); return `<button class="crs-row" data-go="course:${c.id}" data-from="courses"><div><b>${esc(c.t)}</b><span>${c.mins || 6} min · ${(c.pq || []).length + (c.qc || []).length} new questions</span></div><span class="stpill ${CST[st][1]}">${CST[st][0]}</span></button>`; }).join("")}</div>`).join("")}
   ${list.length && !shown.length ? `<p class="muted center" style="margin-top:16px">No course matches "${esc(crsQuery)}".</p>` : ""}`;
   const inp = document.getElementById("crsSearch"); if (inp) inp.oninput = () => { crsQuery = inp.value; const pos = inp.selectionStart; SCREENS.courses(); const n = document.getElementById("crsSearch"); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
@@ -1228,7 +1229,7 @@ SCREENS.course = id => {
   ${(c.L || []).map(l => `<div class="card lesson"><div class="lh">${esc(l.h)}</div>${String(l.p).split("\n").map(p => `<p>${esc(p)}</p>`).join("")}${l.eq ? `<div class="eqbox">${l.eq.map(e => `<div>${esc(e)}</div>`).join("")}</div>` : ""}${fig(l.g)}</div>`).join("")}
   ${exs ? `<div class="sect">Worked examples</div>${exs}` : ""}
   ${(c.tr || []).length ? `<div class="sect">Common traps</div><div class="card lesson">${c.tr.map(([t, f]) => `<div class="trapitem"><b>${esc(t)}</b><span>${esc(f)}</span></div>`).join("")}</div>` : ""}
-  ${chkN ? `<div class="sect">Quick check <span class="small muted">${chkDone}/${chkN}</span></div>${(c.qc || []).map((_, i) => qcBlock(c, i)).join("")}` : ""}
+  ${chkN ? `<div class="sect">Quick check <span class="small muted">${chkDone}/${chkN}</span></div>${c.pass ? `<button class="btn ghost passbtn" data-crspass="${esc(c.pass.id)}" style="width:100%;margin-bottom:10px">Read the passage: ${esc(c.pass.title)}</button>` : ""}${(c.qc || []).map((_, i) => qcBlock(c, i)).join("")}` : ""}
   <button class="btn gold" data-act="crsPractice" style="width:100%;margin-top:16px">Practice 10 questions on this topic</button>
   <button class="btn ghost" data-go="${back}" style="width:100%;margin-top:10px">${back === "plan" ? "Back to Weak Spots" : "Back to all courses"}</button>`;
 };
@@ -1577,6 +1578,7 @@ function onClick(e){
   if (ds.plpr) { sfx("tap"); return planPractice(ds.plpr, ds.from); }
   if (ds.crsec) { crsSec = ds.crsec; crsQuery = ""; sfx("tap"); return go("courses"); }
   if (ds.qc) { const [i, d] = ds.qc.split(":").map(Number); return crsAnswer(i, d); }
+  if (ds.crspass) { sfx("tap"); return openPassage(ds.crspass, false); }
   if (ds.exstep != null) { const k = curCourse + ds.exstep; crsEx[k] = (crsEx[k] || 0) + 1; sfx("tap"); const y = window.scrollY; SCREENS.course(); window.scrollTo(0, y); return; }
   if (ds.world) { sfx("tap"); return go("world", ds.world); }
   if (ds.stage) { sfx("tap"); const [s, st] = ds.stage.split("|"); return startStage(s, +st); }
@@ -1609,7 +1611,7 @@ function onClick(e){
     case "closesheet": if (R && R.kind === "camp") R.t0 = performance.now(); return closeSheet();
     case "special": return useSpecial();
     case "rushGo": sfx("tap"); return startRush();
-    case "crsPractice": { sfx("tap"); const l = CRS.poolFor(curCourse, QB, S, 10); if (!l.length) return toast("No practice questions yet"); const key = curCourse; return startQuiz({title:CRS.get(curCourse).t, list:shuffle(l).map(prep), back:"course", mode:"course", onEnd:r => practiceEnd(r, key, "course")}); }
+    case "crsPractice": { sfx("tap"); const l = CRS.poolFor(curCourse, QB, S, 10); if (!l.length) return toast("No practice questions yet"); const key = curCourse; return startQuiz({title:CRS.get(curCourse).t, list:crsOrder(l).map(prep), back:"course", mode:"course", onEnd:r => practiceEnd(r, key, "course")}); }
     case "trGo": sfx("tap"); return startTrain();
     case "buyDJ": if (S.coins < 150) { sfx("bad"); return toast("Need " + (150 - S.coins) + " more coins"); } S.coins -= 150; S.perks.dj = true; save(); sfx("coin"); confetti(80); toast("Double jump unlocked!"); return go("parkourMenu");
     case "study": sfx("tap"); return study();
